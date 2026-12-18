@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Polyvalente ruimte in 3D</title>
-<meta name="claude:search" content="Interactief 3D-model van een polyvalente ruimte van 5,45 bij 3,62 meter met berging, tuinberging, buitenkant, perceel en woning met interieur, in twee home-cinemavarianten: plafondprojector met akoestisch transparant doek, of een meubel met ultra-short-throw projector en stijgend scherm van 100 inch. Je draait en zoomt of loopt rond in eerste persoon of in VR, wisselt tussen standpunten, varianten en zetelopstellingen en zet labels, luisterlijnen en cinemastand aan of uit. Donkere viewer met een tabel van luidsprekerposities in 7.1.4. Thuisbioscoop, speaker layout, kamerplan.">
+<meta name="claude:search" content="Interactief 3D-model van een polyvalente ruimte van 5,45 bij 3,62 meter met berging, tuinberging, buitenkant, perceel en woning met interieur, in twee home-cinemavarianten: plafondprojector met akoestisch transparant doek, of een meubel met ultra-short-throw projector en stijgend scherm van 100 inch. Je draait en zoomt of loopt rond in eerste persoon of in VR, wisselt tussen standpunten, varianten en zetelopstellingen en zet labels, luisterlijnen en cinemastand met eigen video aan of uit. Donkere viewer met een tabel van luidsprekerposities in 7.1.4. Thuisbioscoop, speaker layout, kamerplan.">
 <style>
 :root{--bg:#14161a;--panel:rgba(22,25,30,.92);--line:rgba(255,255,255,.14);--ink:#eef0f3;--mute:#a4abb6;--acc:#f0b35a;--on:#f0b35a;--onink:#1a1407}
 *{box-sizing:border-box}
@@ -53,6 +53,9 @@ button{font:inherit;color:inherit}
 .row span{flex:none;align-self:center;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;width:48px}
 .chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 13px;font-size:13px;min-height:36px}
 .chip[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:var(--onink);font-weight:600}
+#filmrow[hidden]{display:none}
+#filmUrl{flex:none;width:250px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;min-height:36px}
+#filmMsg{flex:none;align-self:center;font-size:12px;color:var(--mute);padding-right:12px}
 </style>
 <div id="bar">
   <div class="row" id="views"><span>Kijk</span>
@@ -95,7 +98,15 @@ button{font:inherit;color:inherit}
     <button class="chip" data-t="down" aria-pressed="false">UST-scherm omlaag</button>
     <button class="chip" data-t="beam" aria-pressed="false">Projectiebundel</button>
     <button class="chip" data-t="cinema" aria-pressed="false">Cinemastand</button>
+    <button class="chip" id="filmBtn" aria-pressed="false">Film</button>
     <button class="chip" data-t="ceilTop" aria-pressed="true">Plafondmateriaal in bovenaanzicht</button>
+  </div>
+  <div class="row" id="filmrow" hidden><span>Film</span>
+    <button class="chip" id="filmPick">Videobestand kiezen</button><input type="file" id="filmFile" accept="video/*" hidden>
+    <input id="filmUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="of adres van een video (https://...)" aria-label="Adres van een video">
+    <button class="chip" id="filmGo">Laden</button>
+    <button class="chip" id="filmClear" hidden>Wissen</button>
+    <p id="filmMsg" role="status">Kies een video: ze speelt op het doek zodra de cinemastand aan staat.</p>
   </div>
 </div>
 
@@ -182,6 +193,13 @@ td:first-child{font-weight:650;color:#ffd9a0}
     <li>Aannames in de woning: de berging naast de keuken staat op het plan nog als slaapkamer en is op peil 0 gelegd; de deur in de zuidmuur van het bureau begint op maaiveldhoogte; de vloer van de gang is marmer zoals de trap die door de glazen deur te zien is; de wand tussen de zitput en de leuning is wit; de plafonds van de slaapkamers zijn vlak; de dakrand van de bureauvleugel ligt op 2,85 m.</li>
     <li>De buurwoningen nr. 1 en nr. 5 staan er als grijze volumes, op de plaats van het inplantingsplan.</li>
     <li>Volgens de noordpijl kijkt het raam naar het zuiden, richting woning, en ligt de gevel met de deuren en het terras op het oosten.</li>
+  </ul>
+  <h3>Film op het doek</h3>
+  <ul>
+    <li>De knop Film in de rij Toon opent een rij waarin je een videobestand van je toestel kiest of het https-adres van een video opgeeft. Staat de cinemastand aan, dan speelt de video op het doek, in beide schermvarianten, passend geschaald met zwarte balken. De cinemastand uitzetten pauzeert.</li>
+    <li>De pagina bevat zelf geen video en stuurt je bestand nergens heen: het speelt alleen op je eigen toestel. Een adres wordt op dit toestel onthouden, een gekozen bestand niet. De server van een adres moet https gebruiken en deze pagina toelaten (CORS), anders weigert de browser het beeld.</li>
+    <li>Het geluid komt uit twee punten aan de linker- en rechterrand van het doek, zodat je hoort waar het scherm staat, ook in VR. Dat is stereo en geen nabootsing van de 7.1.4-opstelling. Buiten de ruimte klinkt het gedempt; dat is een aanname, geen akoestische berekening. Weigert de browser geluid zonder klik, dan speelt het beeld zonder geluid.</li>
+    <li>Je beoordeelt hiermee beeldgrootte en kijkhoek met bewegend beeld. Helderheid, contrast en het schijnsel van het beeld in de ruimte (een vast, zwak licht) komen niet overeen met een echte projector.</li>
   </ul>
   <h3>Navigeren</h3>
   <ul>
@@ -303,6 +321,25 @@ const nScrB=scene.children.length;
 (function(){const m=new THREE.Mesh(new THREE.PlaneGeometry(UST.w,UST.h),screenMatB);m.rotation.y=Math.PI/2;m.position.set(UST.x,(UST.y0+UST.y1)/2,cz);scene.add(m);
   box(UST.x-0.02,UST.x-0.004,0.58,UST.y1+0.03,UST.z0-0.02,UST.z1+0.02,velvet);})();
 const gScrB=collect(nScrB);
+// Film op het doek: een videobestand van het eigen toestel of een eigen video-adres, afgespeeld in de cinemastand. De pagina bevat zelf geen video.
+// Het beeld staat op een eigen vlak net voor het doek, passend geschaald (zwarte balken van het doek blijven eromheen). Het geluid komt uit twee punten aan de randen van het doek.
+const film={v:document.createElement('video'),ok:false,t:-1,name:'',blob:null,ctx:null,gain:null,p:new THREE.Vector3()};
+film.v.loop=true;film.v.playsInline=true;film.v.crossOrigin='anonymous';film.v.preload='auto';
+film.tex=new THREE.Texture(film.v);film.tex.minFilter=film.tex.magFilter=THREE.LinearFilter;film.tex.generateMipmaps=false;film.tex.format=THREE.RGBFormat;
+film.mat=new THREE.MeshBasicMaterial({map:film.tex,transparent:true});film.mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),film.mat);film.mesh.rotation.y=Math.PI/2;film.mesh.renderOrder=3;film.mesh.visible=false;scene.add(film.mesh);
+film.light=new THREE.PointLight(0xc9d6ff,0,8,2);film.light.position.set(0.6,1.35,cz);scene.add(film.light);   /* schijnsel van het beeld in de ruimte: vaste kleur en sterkte (aanname) */
+function filmAudio(){if(film.ctx||!(window.AudioContext||window.webkitAudioContext))return;let c,src;                                  // links en rechts als twee geluidsbronnen in de ruimte, zodat je hoort waar het doek staat
+  try{const l=new THREE.AudioListener();cam.add(l);c=l.context;src=c.createMediaElementSource(film.v);const up=c.createGain(),sp=c.createChannelSplitter(2);up.channelCount=2;up.channelCountMode='explicit';up.channelInterpretation='speakers';src.connect(up);up.connect(sp);
+    film.gain=c.createGain();film.gain.connect(l.getInput());[sz1-0.25,sz0+0.25].forEach((z,i)=>{const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=2;p.rolloffFactor=1.5;p.setPosition(0.1,1.1,z);sp.connect(p,i);p.connect(film.gain);});film.ctx=c;}
+  catch(e){film.gain=null;try{if(src)src.connect(c.destination);film.ctx=c;}catch(e2){}}}
+function filmSync(){const A=variant==='A',on=state.cinema&&film.ok&&(A||!state.down),s=A?SCR:UST,va=(film.v.videoWidth||16)/(film.v.videoHeight||9),w=Math.min(s.w,s.h*va);
+  film.mesh.visible=on;film.mesh.position.set(s.x+0.006,A?(sy0+sy1)/2:(UST.y0+UST.y1)/2,cz);film.mesh.scale.set(w,w/va,1);film.mat.opacity=A&&state.at?0.3:1;film.mat.depthWrite=!(A&&state.at);film.light.intensity=on?0.55:0;
+  if(film.ok)filmMsg.textContent=film.name+' ('+film.v.videoWidth+' × '+film.v.videoHeight+')'+(on?' speelt op het doek.':state.cinema?' staat klaar.':' staat klaar: zet de cinemastand aan.');
+  if(!on){if(!film.v.paused)film.v.pause();return;}
+  if(film.v.paused){filmAudio();if(film.ctx&&film.ctx.state==='suspended')film.ctx.resume();if(film.v.muted&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))film.v.muted=false;
+    const p=film.v.play();if(p)p.catch(()=>{film.v.muted=true;const q=film.v.play();if(q)q.catch(()=>{});});}}                                  /* weigert de browser geluid zonder klik, dan speelt het beeld zonder geluid */
+function filmTick(){if(!film.mesh.visible)return;const v=film.v;if(v.readyState>=2&&(v.currentTime-film.t>=0.03||v.currentTime<film.t)){film.t=v.currentTime;film.tex.needsUpdate=true;}   /* hoogstens 30 keer per seconde naar de grafische kaart, ook als het scherm sneller ververst */
+  if(film.gain){film.p.setFromMatrixPosition(cam.matrixWorld);film.gain.gain.value=film.p.x>0&&film.p.x<W&&film.p.z>0&&film.p.z<D?1:0.15;}}   /* buiten de ruimte klinkt de film gedempt (aanname, geen akoestische berekening) */
 
 // luidsprekers
 const spk=[];const baffle=L(0x1b1c1f), cone=L(0xc9a25a), dome=L(0x8d9096), ring=L(0x3a3c41);
@@ -811,9 +848,9 @@ function apply(){
   grills.forEach(m=>m.visible=state.grill);gExt.visible=state.ext;HTOP.forEach(m=>m.visible=!state.open);dayPanels.forEach(m=>m.visible=!state.ext);skyMat.color.set(state.cinema?0x0c1220:0xbdd7e7);lbExt.forEach(l=>l.hide=!state.ext);stor.visible=state.stor;lbStor.forEach(l=>l.hide=!state.stor);rays.visible=state.rays;const A=variant==='A';beamA.visible=state.beam&&A;beamB.visible=state.beam&&!A&&!state.down;
   gScrA.visible=gCabA.visible=gPjA.visible=A;gCabB.visible=!A;gScrB.visible=!A&&!state.down;lbUst.hide=state.down;
   spk.forEach(s=>{const on=!s.v||s.v===variant;if(s.obj)s.obj.visible=on;s.ray.visible=on;});
-  screenMatB.map=state.cinema?tex:null;screenMatB.color.set(state.cinema?0xffffff:0xb4b7bb);screenMatB.needsUpdate=true;
+  const fo=state.cinema&&film.ok;screenMatB.map=state.cinema&&!fo?tex:null;screenMatB.color.set(fo?0x050506:state.cinema?0xffffff:0xb4b7bb);screenMatB.needsUpdate=true;   /* met een film is het doek zelf zwart en staat het beeld op film.mesh */
   screenMat.opacity=state.at?0.22:1;screenMat.depthWrite=!state.at;
-  screenMat.map=state.cinema?tex:null;screenMat.color.set(state.cinema?0xffffff:0xf3f3f0);screenMat.needsUpdate=true;
+  screenMat.map=state.cinema&&!fo?tex:null;screenMat.color.set(fo?0x050506:state.cinema?0xffffff:0xf3f3f0);screenMat.needsUpdate=true;filmSync();
   NIGHT.forEach(n=>n[0][n[1]].set(n[2]).multiplyScalar(state.cinema?0.22:1));hemi.intensity=state.cinema?0.22:0.78;sun.intensity=state.cinema?0.05:0.42;fill.intensity=state.cinema?0.05:0.25;
   cove.intensity=state.cinema?0.5:0.25;glass.color.set(state.cinema?0x1c2733:0xcfe3ee);lampWhite.color.set(state.cinema?0x3a3731:0xfff1d6);lampSky.color.set(state.cinema?0x26323d:0xa9d6ff);lampGlow.opacity=state.cinema?0:0.35;led.color.set(state.cinema?0xffb866:0xffd9a0);
   scene.background.set(state.cinema?0x0b0c0e:0x14161a);
@@ -849,7 +886,7 @@ function frameLoop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));las
   if(anim){let k=Math.min(1,(now-anim.t0)/650);k=k*k*(3-2*k);const f=anim.f,t=anim.to;
     tgt.set(f.x+(t.x-f.x)*k,f.y+(t.y-f.y)*k,f.z+(t.z-f.z)*k);o.th=f.th+(t.th-f.th)*k;o.ph=f.ph+(t.ph-f.ph)*k;o.r=f.r+(t.r-f.r)*k;if(k>=1)anim=null;}
   const nr=(!fp.on&&o.r>25)?0.5:0.05;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix();}
-  if(renderer.xr.isPresenting||vr.sim)vrStep(dt);else if(fp.on)fpStep(dt);else place();const below=cam.position.y<H;if(leds[0].visible!==below)leds.forEach(m=>m.visible=below);
+  if(renderer.xr.isPresenting||vr.sim)vrStep(dt);else if(fp.on)fpStep(dt);else place();filmTick();const below=cam.position.y<H;if(leds[0].visible!==below)leds.forEach(m=>m.visible=below);
   const showC=below||state.ceilTop;gLamp.visible=gAP.visible=showC;gPjA.visible=showC&&variant==='A';topMarks.forEach(m=>m.visible=!below&&state.ceilTop);gCaps.visible=!below&&!state.ext;
   const outside=state.ext&&(cam.position.x<-0.35||cam.position.x>W+0.35||cam.position.z<BZ0-0.35||cam.position.z>D+0.35||cam.position.y>3);   // plafondmateriaal van bovenaf, naar keuze   // ledstrook alleen tonen van onder het plafond
   renderer.render(scene,cam);
@@ -862,6 +899,19 @@ function setVariant(v){variant=v;document.querySelectorAll('#variants [data-v]')
   document.querySelector('[data-t="at"]').style.display=v==='A'?'':'none';document.querySelector('[data-t="down"]').style.display=v==='B'?'':'none';renderInfo();apply();}
 document.getElementById('variants').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setVariant(b.dataset.v);});
 setVariant('A');
+// bediening van de film: bestand kiezen of adres opgeven. Het adres wordt op dit toestel onthouden, een gekozen bestand niet.
+const filmRow=document.getElementById('filmrow'), filmBtn=document.getElementById('filmBtn'), filmUrl=document.getElementById('filmUrl'), filmMsg=document.getElementById('filmMsg'), filmFile=document.getElementById('filmFile'), filmClear=document.getElementById('filmClear'), FILM_KEY='tk3d.film', FILM_HINT=filmMsg.textContent;
+function filmLoad(url,name,keep){film.ok=false;film.t=-1;film.name=name;if(film.blob&&film.blob!==url)URL.revokeObjectURL(film.blob);film.blob=url.indexOf('blob:')===0?url:null;film.v.src=url;film.v.load();filmMsg.textContent='Video laden...';filmClear.hidden=false;
+  if(keep)try{localStorage.setItem(FILM_KEY,url);}catch(e){}apply();}
+film.v.addEventListener('loadeddata',()=>{film.ok=true;apply();});
+film.v.addEventListener('error',()=>{if(!film.v.getAttribute('src'))return;film.ok=false;filmMsg.textContent='Deze video kan niet geladen worden. Een adres moet https gebruiken en deze pagina toelaten (CORS).';apply();});
+filmBtn.addEventListener('click',()=>{filmRow.hidden=!filmRow.hidden;filmBtn.setAttribute('aria-pressed',!filmRow.hidden);});
+document.getElementById('filmPick').addEventListener('click',()=>filmFile.click());
+filmFile.addEventListener('change',()=>{const f=filmFile.files[0];if(f)filmLoad(URL.createObjectURL(f),f.name,false);});
+function filmGo(){let u=filmUrl.value.trim();try{const a=new URL(u,location.href);if(!u||(a.protocol!=='https:'&&a.origin!==location.origin))throw 0;u=a.href;}catch(e){filmMsg.textContent='Geef een volledig adres dat met https:// begint.';return;}filmLoad(u,decodeURIComponent(u.split(/[?#]/)[0].split('/').pop())||'video',true);}
+document.getElementById('filmGo').addEventListener('click',filmGo);filmUrl.addEventListener('keydown',e=>{if(e.key==='Enter')filmGo();});
+filmClear.addEventListener('click',()=>{film.v.pause();film.v.removeAttribute('src');film.v.load();film.ok=false;if(film.blob)URL.revokeObjectURL(film.blob);film.blob=null;filmFile.value='';filmUrl.value='';filmClear.hidden=true;filmMsg.textContent=FILM_HINT;try{localStorage.removeItem(FILM_KEY);}catch(e){}apply();});
+try{const u=localStorage.getItem(FILM_KEY);if(u){filmUrl.value=u;filmLoad(u,decodeURIComponent(u.split(/[?#]/)[0].split('/').pop())||'video',false);}}catch(e){}
 // VR (WebXR) voor een headset zoals de Meta Quest 3, volledig te bedienen met de rechter controller. De camera hangt in een groep (rig): de headset bepaalt de plaats van de camera binnen de rig, lopen en draaien verplaatsen de rig.
 // Stick vooruit en achteruit loopt in de kijkrichting, stick opzij draait vloeiend, trekker toont een boog en springt bij loslaten, greep loopt sneller, A wisselt de cinemastand, B springt naar de volgende plek. Het menu verschijnt als de controller op ooghoogte komt, of 8 seconden na een druk op de stick.
 const rig=new THREE.Group();scene.add(rig);rig.add(cam);renderer.xr.enabled=true;
@@ -873,7 +923,7 @@ const arcMat=new THREE.LineBasicMaterial({color:0xf3b45a}), vrLine=noHit(new THR
 const vrRing=noHit(new THREE.Mesh(new THREE.RingGeometry(0.16,0.23,32),new THREE.MeshBasicMaterial({color:0xf3b45a,side:THREE.DoubleSide})));vrRing.rotation.x=-Math.PI/2;vrRing.visible=false;scene.add(vrRing);
 const menuCv=document.createElement('canvas');menuCv.width=640;menuCv.height=500;const menuTex=new THREE.CanvasTexture(menuCv);
 function vrMenu(){const g=menuCv.getContext('2d');g.fillStyle='#14161a';g.fillRect(0,0,640,500);g.fillStyle='#f3b45a';g.font='bold 34px sans-serif';g.fillText('Rechter controller',28,52);   /* de volgende plek van knop B staat in het oranje */
-  g.fillStyle='#e9e7e2';g.font='28px sans-serif';['Stick vooruit of achteruit: lopen','Stick links of rechts: draaien','Trekker: wijzen, loslaten springt','Greep: sneller lopen','A: cinemastand aan of uit','B: naar de volgende plek (oranje)','Stick indrukken: menu 8 seconden','Controller op ooghoogte: dit menu'].forEach((t,i)=>g.fillText(t,28,104+i*42));
+  g.fillStyle='#e9e7e2';g.font='28px sans-serif';['Stick vooruit of achteruit: lopen','Stick links of rechts: draaien','Trekker: wijzen, loslaten springt','Greep: sneller lopen','A: cinemastand en film, aan of uit','B: naar de volgende plek (oranje)','Stick indrukken: menu 8 seconden','Controller op ooghoogte: dit menu'].forEach((t,i)=>g.fillText(t,28,104+i*42));
   g.font='24px sans-serif';let x=28,y=446;VR_NAMES.forEach((t,i)=>{const w=g.measureText(t).width;if(x+w>612){x=28;y+=36;}g.fillStyle=i===(vr.spot+1)%VR_NAMES.length?'#f3b45a':'#8d9096';g.fillText(t,x,y);x+=w+22;});menuTex.needsUpdate=true;}
 const vrPanel=noHit(new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.25),new THREE.MeshBasicMaterial({map:menuTex,transparent:true,depthTest:false})));vrPanel.renderOrder=999;vrPanel.visible=false;scene.add(vrPanel);vrMenu();
 const ctrls=[0,1].map(i=>{const c=renderer.xr.getController(i);rig.add(c);c.addEventListener('connected',e=>{c.userData.src=e.data;});c.addEventListener('disconnected',()=>{c.userData.src=null;});
@@ -908,7 +958,7 @@ vrBtn.addEventListener('click',()=>{if(vr.session){vr.session.end();return;}
 // proef zonder headset voor test/screenshot.py: een nagebootste rechter controller stuurt dezelfde vrStep aan
 const vrPad={axes:[0,0,0,0],buttons:[0,1,2,3,4,5].map(()=>({pressed:false}))};
 function vrSim(on){if(!on){if(vr.sim)vrEnd();ctrls[0].userData.src=null;return;}vrBegin();vr.sim=true;ctrls[0].userData.src={handedness:'right',gamepad:vrPad};ctrls[0].matrix.makeRotationX(-0.6).setPosition(0.2,1.15,-0.3);}
-window.__room={go,state,apply,setLayout,setVariant,setClad,setWalk,fp,renderer,scene,vr:{sim:vrSim,pad:vrPad,rig,cam,st:vr,ctrl:ctrls[0],menu:vrPanel,head:()=>{vrHead(vA);return [vA.x,vA.y,vA.z];}}};
+window.__room={go,state,apply,setLayout,setVariant,setClad,setWalk,fp,renderer,scene,film:{load:filmLoad,st:film},vr:{sim:vrSim,pad:vrPad,rig,cam,st:vr,ctrl:ctrls[0],menu:vrPanel,head:()=>{vrHead(vA);return [vA.x,vA.y,vA.z];}}};
 })();
 </script>
 </body>
