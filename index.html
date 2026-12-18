@@ -902,10 +902,16 @@ document.getElementById('variants').addEventListener('click',e=>{const b=e.targe
 setVariant('A');
 // bediening van de film: bestand kiezen of adres opgeven. Het adres wordt op dit toestel onthouden, een gekozen bestand niet.
 const filmRow=document.getElementById('filmrow'), filmBtn=document.getElementById('filmBtn'), filmUrl=document.getElementById('filmUrl'), filmMsg=document.getElementById('filmMsg'), filmFile=document.getElementById('filmFile'), filmClear=document.getElementById('filmClear'), FILM_KEY='tk3d.film', FILM_STD='videofile.mp4', FILM_HINT=filmMsg.textContent;
-function filmLoad(url,name,keep){film.quiet=false;film.ok=false;film.t=-1;film.name=name;if(film.blob&&film.blob!==url)URL.revokeObjectURL(film.blob);film.blob=url.indexOf('blob:')===0?url:null;film.v.src=url;film.v.load();filmMsg.textContent='Video laden...';filmClear.hidden=false;
+function filmLoad(url,name,keep){film.n=(film.n||0)+1;film.quiet=false;film.ok=false;film.t=-1;film.name=name;if(film.blob&&film.blob!==url)URL.revokeObjectURL(film.blob);film.blob=url.indexOf('blob:')===0?url:null;film.v.src=url;film.v.load();filmMsg.textContent='Video laden...';filmClear.hidden=false;
   if(keep)try{localStorage.setItem(FILM_KEY,url);}catch(e){}apply();}
 film.v.addEventListener('loadeddata',()=>{film.ok=true;film.quiet=false;filmClear.hidden=false;apply();});
-film.v.addEventListener('error',()=>{if(!film.v.getAttribute('src'))return;if(film.quiet){film.quiet=false;film.v.removeAttribute('src');filmClear.hidden=true;filmMsg.textContent=FILM_HINT;return;}film.ok=false;filmMsg.textContent='Deze video kan niet geladen worden. Een adres moet https gebruiken en deze pagina toelaten (CORS).';apply();});
+// een video die niet laadt: zeg waarom. Bij een adres op deze site kijkt een kopverzoek of het bestand bestaat; bestaat het, dan kan dit toestel het formaat niet afspelen.
+film.v.addEventListener('error',()=>{const src=film.v.getAttribute('src');if(!src)return;const n=film.n,quiet=film.quiet,name=film.name;film.quiet=false;film.ok=false;film.v.removeAttribute('src');apply();
+  const say=t=>{if(film.n!==n)return;filmMsg.textContent=t||FILM_HINT;filmClear.hidden=!t;}, FMT=name+' is gevonden, maar dit toestel kan het videoformaat niet afspelen. Een mp4 in H.264 werkt overal.';
+  let own=false;try{own=src.indexOf('blob:')!==0&&new URL(src,location.href).origin===location.origin&&location.protocol.indexOf('http')===0;}catch(e){}
+  if(src.indexOf('blob:')===0)say(FMT);
+  else if(own){say(quiet?'':'Video zoeken...');fetch(src,{method:'HEAD'}).then(r=>say(r.ok?FMT:quiet?'':name+' is hier niet te vinden. Staat het bestand alleen op het thuisnetwerk?')).catch(()=>say(quiet?'':name+' is hier niet te vinden.'));}
+  else say(quiet?'':'Deze video kan niet geladen worden. Een adres moet https gebruiken en deze pagina toelaten (CORS).');});
 filmBtn.addEventListener('click',()=>{filmRow.hidden=!filmRow.hidden;filmBtn.setAttribute('aria-pressed',!filmRow.hidden);});
 document.getElementById('filmPick').addEventListener('click',()=>filmFile.click());
 filmFile.addEventListener('change',()=>{const f=filmFile.files[0];if(f)filmLoad(URL.createObjectURL(f),f.name,false);});
