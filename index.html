@@ -197,6 +197,7 @@ td:first-child{font-weight:650;color:#ffd9a0}
   <h3>Film op het doek</h3>
   <ul>
     <li>De knop Film in de rij Toon opent een rij waarin je een videobestand van je toestel kiest of het https-adres van een video opgeeft. Staat de cinemastand aan, dan speelt de video op het doek, in beide schermvarianten, passend geschaald met zwarte balken. De cinemastand uitzetten pauzeert.</li>
+    <li>Staat er naast de pagina een bestand <code>videofile.mp4</code>, dan laadt de pagina dat vanzelf. Publiek bestaat dat bestand niet; de eigenaar serveert het alleen op zijn thuisnetwerk.</li>
     <li>De pagina bevat zelf geen video en stuurt je bestand nergens heen: het speelt alleen op je eigen toestel. Een adres wordt op dit toestel onthouden, een gekozen bestand niet. De server van een adres moet https gebruiken en deze pagina toelaten (CORS), anders weigert de browser het beeld.</li>
     <li>Het geluid komt uit twee punten aan de linker- en rechterrand van het doek, zodat je hoort waar het scherm staat, ook in VR. Dat is stereo en geen nabootsing van de 7.1.4-opstelling. Buiten de ruimte klinkt het gedempt; dat is een aanname, geen akoestische berekening. Weigert de browser geluid zonder klik, dan speelt het beeld zonder geluid.</li>
     <li>Je beoordeelt hiermee beeldgrootte en kijkhoek met bewegend beeld. Helderheid, contrast en het schijnsel van het beeld in de ruimte (een vast, zwak licht) komen niet overeen met een echte projector.</li>
@@ -900,18 +901,20 @@ function setVariant(v){variant=v;document.querySelectorAll('#variants [data-v]')
 document.getElementById('variants').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setVariant(b.dataset.v);});
 setVariant('A');
 // bediening van de film: bestand kiezen of adres opgeven. Het adres wordt op dit toestel onthouden, een gekozen bestand niet.
-const filmRow=document.getElementById('filmrow'), filmBtn=document.getElementById('filmBtn'), filmUrl=document.getElementById('filmUrl'), filmMsg=document.getElementById('filmMsg'), filmFile=document.getElementById('filmFile'), filmClear=document.getElementById('filmClear'), FILM_KEY='tk3d.film', FILM_HINT=filmMsg.textContent;
-function filmLoad(url,name,keep){film.ok=false;film.t=-1;film.name=name;if(film.blob&&film.blob!==url)URL.revokeObjectURL(film.blob);film.blob=url.indexOf('blob:')===0?url:null;film.v.src=url;film.v.load();filmMsg.textContent='Video laden...';filmClear.hidden=false;
+const filmRow=document.getElementById('filmrow'), filmBtn=document.getElementById('filmBtn'), filmUrl=document.getElementById('filmUrl'), filmMsg=document.getElementById('filmMsg'), filmFile=document.getElementById('filmFile'), filmClear=document.getElementById('filmClear'), FILM_KEY='tk3d.film', FILM_STD='videofile.mp4', FILM_HINT=filmMsg.textContent;
+function filmLoad(url,name,keep){film.quiet=false;film.ok=false;film.t=-1;film.name=name;if(film.blob&&film.blob!==url)URL.revokeObjectURL(film.blob);film.blob=url.indexOf('blob:')===0?url:null;film.v.src=url;film.v.load();filmMsg.textContent='Video laden...';filmClear.hidden=false;
   if(keep)try{localStorage.setItem(FILM_KEY,url);}catch(e){}apply();}
-film.v.addEventListener('loadeddata',()=>{film.ok=true;apply();});
-film.v.addEventListener('error',()=>{if(!film.v.getAttribute('src'))return;film.ok=false;filmMsg.textContent='Deze video kan niet geladen worden. Een adres moet https gebruiken en deze pagina toelaten (CORS).';apply();});
+film.v.addEventListener('loadeddata',()=>{film.ok=true;film.quiet=false;filmClear.hidden=false;apply();});
+film.v.addEventListener('error',()=>{if(!film.v.getAttribute('src'))return;if(film.quiet){film.quiet=false;film.v.removeAttribute('src');filmClear.hidden=true;filmMsg.textContent=FILM_HINT;return;}film.ok=false;filmMsg.textContent='Deze video kan niet geladen worden. Een adres moet https gebruiken en deze pagina toelaten (CORS).';apply();});
 filmBtn.addEventListener('click',()=>{filmRow.hidden=!filmRow.hidden;filmBtn.setAttribute('aria-pressed',!filmRow.hidden);});
 document.getElementById('filmPick').addEventListener('click',()=>filmFile.click());
 filmFile.addEventListener('change',()=>{const f=filmFile.files[0];if(f)filmLoad(URL.createObjectURL(f),f.name,false);});
 function filmGo(){let u=filmUrl.value.trim();try{const a=new URL(u,location.href);if(!u||(a.protocol!=='https:'&&a.origin!==location.origin))throw 0;u=a.href;}catch(e){filmMsg.textContent='Geef een volledig adres dat met https:// begint.';return;}filmLoad(u,decodeURIComponent(u.split(/[?#]/)[0].split('/').pop())||'video',true);}
 document.getElementById('filmGo').addEventListener('click',filmGo);filmUrl.addEventListener('keydown',e=>{if(e.key==='Enter')filmGo();});
 filmClear.addEventListener('click',()=>{film.v.pause();film.v.removeAttribute('src');film.v.load();film.ok=false;if(film.blob)URL.revokeObjectURL(film.blob);film.blob=null;filmFile.value='';filmUrl.value='';filmClear.hidden=true;filmMsg.textContent=FILM_HINT;try{localStorage.removeItem(FILM_KEY);}catch(e){}apply();});
-try{const u=localStorage.getItem(FILM_KEY);if(u){filmUrl.value=u;filmLoad(u,decodeURIComponent(u.split(/[?#]/)[0].split('/').pop())||'video',false);}}catch(e){}
+let filmSaved='';try{filmSaved=localStorage.getItem(FILM_KEY)||'';}catch(e){}
+if(filmSaved){filmUrl.value=filmSaved;filmLoad(filmSaved,decodeURIComponent(filmSaved.split(/[?#]/)[0].split('/').pop())||'video',false);}
+else{filmLoad(FILM_STD,FILM_STD,false);film.quiet=true;filmMsg.textContent=FILM_HINT;filmClear.hidden=true;}   /* zonder onthouden adres: probeer stil het bestand videofile.mp4 naast de pagina. Bestaat het niet (publiek is dat zo), dan gebeurt er niets */
 // VR (WebXR) voor een headset zoals de Meta Quest 3, volledig te bedienen met de rechter controller. De camera hangt in een groep (rig): de headset bepaalt de plaats van de camera binnen de rig, lopen en draaien verplaatsen de rig.
 // Stick vooruit en achteruit loopt in de kijkrichting, stick opzij draait vloeiend, trekker toont een boog en springt bij loslaten, greep loopt sneller, A wisselt de cinemastand, B springt naar de volgende plek. Het menu verschijnt als de controller op ooghoogte komt, of 8 seconden na een druk op de stick.
 const rig=new THREE.Group();scene.add(rig);rig.add(cam);renderer.xr.enabled=true;
