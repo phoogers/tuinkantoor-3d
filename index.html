@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyvalente ruimte in 3D</title>
+<meta name="claude:search" content="Interactief 3D-model van een polyvalente ruimte van 5,45 bij 3,62 meter met berging, tuinberging, buitenkant, perceel en woning met interieur, in twee home-cinemavarianten: plafondprojector met akoestisch transparant doek, of een meubel met ultra-short-throw projector en stijgend scherm van 100 inch. Je draait en zoomt of loopt rond in eerste persoon of in VR, wisselt tussen standpunten, varianten en zetelopstellingen en zet labels, luisterlijnen en cinemastand aan of uit. Donkere viewer met een tabel van luidsprekerposities in 7.1.4. Thuisbioscoop, speaker layout, kamerplan.">
+<style>
+:root{--bg:#14161a;--panel:rgba(22,25,30,.92);--line:rgba(255,255,255,.14);--ink:#eef0f3;--mute:#a4abb6;--acc:#f0b35a;--on:#f0b35a;--onink:#1a1407}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-50%);padding:2px 6px;border-radius:9px;background:rgba(15,17,20,.82);border:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.lb.s{color:#ffd9a0}.lb.c{color:#a9d4ff}.lb.o{color:#d6dbe2;font-weight:500}
+#aim{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+#stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.4)}
+#aim[hidden],#stick[hidden]{display:none}
+</style>
+<div id="stage"></div>
+<div id="labels"></div>
+<div id="aim" hidden></div>
+<div id="stick" hidden><i></i></div>
+
+<style>
+#top{position:fixed;left:0;right:0;top:0;padding:10px 12px;display:flex;align-items:flex-start;gap:10px;pointer-events:none;background:linear-gradient(rgba(20,22,26,.85),rgba(20,22,26,0))}
+#top h1{margin:0;font-size:15px;font-weight:650}
+#top p{margin:1px 0 0;font-size:12px;color:var(--mute)}
+#top .sp{flex:1}
+#variants{display:flex;gap:6px;margin-top:7px;pointer-events:auto}#variants .chip{padding:5px 11px;min-height:32px;font-size:12.5px}
+#infoBtn{pointer-events:auto;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 12px;font-size:13px}
+</style>
+<div id="top">
+  <div><h1>Polyvalente ruimte</h1><p id="hint">Slepen draait · Shift of rechtsklik + slepen verschuift · scrollen zoomt · dubbelklik kiest het draaipunt</p>
+    <div id="variants"><button class="chip" data-v="A" aria-pressed="true">Plafondprojector</button><button class="chip" data-v="B" aria-pressed="false">UST-meubel 100"</button></div></div>
+  <span class="sp"></span>
+  <button id="infoBtn" aria-controls="sheet" aria-expanded="false">Posities</button>
+</div>
+
+<style>
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 0 10px;background:linear-gradient(rgba(20,22,26,0),rgba(20,22,26,.92) 30%)}
+.row{display:flex;gap:7px;overflow-x:auto;padding:3px 12px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.row span{flex:none;align-self:center;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;width:48px}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 13px;font-size:13px;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:var(--onink);font-weight:600}
+</style>
+<div id="bar">
+  <div class="row" id="views"><span>Kijk</span>
+    <button class="chip" data-view="over">Overzicht</button>
+    <button class="chip" data-view="seat">Zitpositie</button>
+    <button class="chip" data-view="top">Bovenaanzicht</button>
+    <button class="chip" data-view="screen">Schermwand</button>
+    <button class="chip" data-view="back">Achterwand</button>
+    <button class="chip" data-view="berging">Berging</button>
+    <button class="chip" data-view="buiten">Buitenaanzicht</button>
+    <button class="chip" data-view="perceel">Perceel</button>
+    <button class="chip" data-view="woning">Woning</button>
+    <button class="chip" id="walkBtn" aria-pressed="false">Rondlopen</button>
+    <button class="chip" id="sitBtn" aria-pressed="false" hidden>Zithoogte</button>
+    <button class="chip" id="vrBtn" aria-pressed="false" hidden>VR</button>
+  </div>
+  <div class="row" id="seats"><span>Zetels</span>
+    <button class="chip" data-l="cinema" aria-pressed="false">Cinema-opstelling</button>
+    <button class="chip" data-l="nook" aria-pressed="true">Zithoek linksvoor</button>
+    <button class="chip" data-l="wall" aria-pressed="false">Langs de tuinmuur</button>
+  </div>
+  <div class="row" id="labrow"><span>Labels</span>
+    <button class="chip" data-t="lbS" aria-pressed="false">Speakers</button>
+    <button class="chip" data-t="lbV" aria-pressed="false">Verlichting</button>
+    <button class="chip" data-t="lbO" aria-pressed="false">Andere</button>
+  </div>
+  <div class="row" id="cladrow"><span>Gevel</span>
+    <button class="chip" data-c="toffee" aria-pressed="true">Toffee Oak</button>
+    <button class="chip" data-c="coriander" aria-pressed="false">Coriander Oak</button>
+    <button class="chip" data-c="grey" aria-pressed="false">Grey Oak</button>
+    <button class="chip" data-c="truffle" aria-pressed="false">Truffle Oak</button>
+  </div>
+  <div class="row" id="toggles"><span>Toon</span>
+    <button class="chip" data-t="ext" aria-pressed="false">Buitenkant</button>
+    <button class="chip" data-t="open" aria-pressed="false">Woning zonder dak</button>
+    <button class="chip" data-t="stor" aria-pressed="false">Opbergen</button>
+    <button class="chip" data-t="grill" aria-pressed="true">Grills</button>
+    <button class="chip" data-t="rays" aria-pressed="false">Luisterlijnen</button>
+    <button class="chip" data-t="at" aria-pressed="false">Doek doorzichtig</button>
+    <button class="chip" data-t="down" aria-pressed="false">UST-scherm omlaag</button>
+    <button class="chip" data-t="beam" aria-pressed="false">Projectiebundel</button>
+    <button class="chip" data-t="cinema" aria-pressed="false">Cinemastand</button>
+    <button class="chip" data-t="ceilTop" aria-pressed="true">Plafondmateriaal in bovenaanzicht</button>
+  </div>
+</div>
+
+<style>
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:76%;overflow:auto;background:#191c21;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px 14px 22px;transform:translateY(102%);transition:transform .25s ease;z-index:5}
+#sheet.open{transform:none}
+#sheet header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#sheet h2{margin:0;font-size:16px;flex:1}
+#closeBtn{border:1px solid var(--line);background:transparent;border-radius:9px;padding:6px 11px;font-size:13px}
+#sheet h3{font-size:13px;margin:16px 0 6px;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
+#sheet p,#sheet li{font-size:13.5px;color:#d5d9df;margin:4px 0}
+#sheet ul{margin:0;padding-left:18px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+td:first-child{font-weight:650;color:#ffd9a0}
+.note{font-size:12px;color:var(--mute)}
+@media (min-width:760px){#sheet{left:auto;right:14px;bottom:14px;width:520px;border-radius:14px;border:1px solid var(--line);max-height:80%}}
+</style>
+<section id="sheet" aria-label="Posities en uitleg">
+  <header><h2 id="vtitle">Voorstel 7.1.4</h2><button id="closeBtn">Sluiten</button></header>
+  <p>Zeven muurposities, vier plafondposities en één subwoofer. Dat zijn dezelfde aantallen als op het techniekenplan, dus de voorziene bekabeling blijft bruikbaar. De hoeken zijn berekend vanaf de zitpositie (oren op 1,00 m hoogte).</p>
+  <h3>Luidsprekers</h3>
+  <div class="tw"><table id="tbl"><thead><tr><th>Code</th><th>Waar</th><th>Positie</th><th>Hoogte</th><th>Hoek</th><th>Elevatie</th><th>Afstand</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Positie = afstand langs de muur. Schermwand en achterwand gemeten vanaf de muur naar de berging; zijmuren en plafond gemeten vanaf de schermwand. Hoek 0° = recht vooruit.</p>
+  <p class="note">De inbouwluidsprekers zijn getekend met grills in de donkere kleur van de muur of het plafond. In het bovenaanzicht zijn de plafondspeakers lichter getekend zodat ze zichtbaar blijven. Zet de knop Grills uit om de drivers te zien. De frontspeakers achter het akoestisch transparante doek hebben geen grill nodig.</p>
+  <h3>Scherm en kijkafstand</h3>
+  <ul id="scr"></ul>
+  <h3>Deze variant</h3>
+  <ul id="vnotes"></ul>
+  <h3>Aandachtspunten</h3>
+  <ul>
+    <li>De achterste plafondspeakers staan verder naar achter dan op het plan (4,35 m in plaats van ongeveer 3,6 m), anders hangen ze bijna recht boven het hoofd.</li>
+    <li>De zij-surrounds staan iets vóór de zitpositie. Verder naar achter kan niet aan de tuinzijde, door het raam en de draagzone van de latei.</li>
+    <li>Plafondspeakers moeten tussen de gordingen (hart op hart 40 cm) vallen, dus reken op ± 20 cm speling.</li>
+    <li>De fauteuils zijn getekend naar de IKEA EKENÄSET: 65 cm breed, 74 cm diep, 75 cm hoog, zithoogte 44 cm, met notenkleurig houten frame en donker grijsblauwe kussens. De vorm is vereenvoudigd.</li>
+    <li>De werkplek is 80 cm diep. Daardoor staan de drie fauteuils 8 cm uit de as van het doek, richting tuinzijde, anders raakt de buitenste het bureau. De hoeken in de tabel zijn daarop berekend.</li>
+    <li>De vloer is donker parket (gerookt eiken, planken van 12 cm) en het tapijt donker inktblauw, een tint dieper dan de muren en de kussens van de fauteuils. Het tapijt meet 230 × 260 cm.</li>
+    <li>Werkplek, koffiehoek en tv-meubel zijn in donker walnoot getekend, in dezelfde tint als de boekenkast, de wandplanken en het frame van de fauteuils.</li>
+    <li>Opbergen (voorstel, aan en uit te zetten met de knop Opbergen): een boekenkast van 75 × 30 × 200 cm op de bergingmuur tussen de binnendeur en SR, twee wandplanken van 220 × 22 cm boven de werkplek op 140 en 175 cm, en een plank van 100 × 20 cm boven de koffiehoek op 185 cm. De tuinmuur blijft vrij voor de zetelopstellingen.</li>
+    <li>De zetels kunnen uit de weg: als zithoek linksvoor of in een rij langs de tuinmuur. De zithoek laat ongeveer 2 m vrije breedte over, de rij langs de muur ongeveer 2,7 m (ter hoogte van de werkplek telkens 80 cm minder). Kies de opstelling met de knoppen bij Zetels.</li>
+    <li>Muren en binnendeur zijn mat donker grijsblauw getekend (richting RAL 5008 Grijsblauw), de schermwand nog een tint donkerder. Een donkere, matte en weinig verzadigde kleur geeft het beeld meer contrast en geen kleurzweem. Het plafond heeft dezelfde donkere tint, wat reflecties op het beeld verder beperkt.</li>
+  </ul>
+  <h3>Verlichting</h3>
+  <ul>
+    <li>Plafondlamp werkblad: een rechthoekige lamp van 120 × 30 cm, in de lengte boven het bureau, op 45 cm van de muur.</li>
+    <li>Plafondlamp: een ronde lamp van 53 cm centraal in de ruimte. Ze blijft boven de projectiebundel, dus ze hindert het beeld niet.</li>
+    <li>Het techniekenplan voorziet twee lichtpunten in het plafond, op ongeveer 1,8 en 3,6 m van de schermwand, en geen punt boven de werkplek. Voor beide lampen moet dus een lichtpunt verplaatst of toegevoegd worden.</li>
+    <li>Het access point (zwart, 206 mm diameter en 32,5 mm dik) hangt aan het plafond op 65 cm van de achterwand, op de as van de ruimte, 42 cm achter de projector. Vanuit de zetels zit het achter je en vanaf de inkomdeur kijk je er onderdoor. Het plan voorziet de UTP-kabel centraal aan het plafond, dus die moet ongeveer 2,5 m verder doorgetrokken worden.</li>
+    <li>De dikte van beide lampen en de ronde vorm van de centrale lamp zijn aannames. Indirecte ledverlichting loopt langs de muren, zoals op het plan.</li>
+  </ul>
+  <h3>Berging</h3>
+  <ul>
+    <li>2,36 × 2,10 m, bereikbaar via de binnendeur. De wand naar de polyvalente ruimte is ongeveer 8 cm dik.</li>
+    <li>Schappen van 40 cm diep in L-vorm langs twee muren, samen ongeveer 15,6 strekkende meter (ruim 6 m² legvlak): 4 niveaus links en 5 niveaus plus een hoge plank achteraan.</li>
+    <li>De zekeringkast is verplaatst naar het muurstuk van 65 cm links naast de deur, met 73 cm vrije ruimte ervoor. Laat de elektricien bevestigen dat die plaats en vrije ruimte voldoen.</li>
+    <li>De serverkast van 60 × 60 × 180 cm staat rechts naast de deur, 30 cm van de muur, zodat daarachter plaats is voor de service loop van de netwerkkabels. Die ruimte is vanuit de deuropening bereikbaar. De voorkant kijkt naar achteren, met 80 cm vrije ruimte tot de schappen.</li>
+    <li>De schappen aan de rechtermuur zijn daarvoor geschrapt: die zone is nodig om de kastdeur te openen en ervoor te werken. De Access Hub hangt boven de service loop op 195 cm.</li>
+    <li>Links beginnen de schappen pas op 90 cm hoogte, zodat de wateraansluiting bereikbaar blijft. Achteraan stoppen ze onder de binnenunit.</li>
+    <li>In het midden blijft een gang van ongeveer 1,30 × 1,70 m vrij.</li>
+    <li>Het plan noemt als optie een binnenunit boven de bergingdeur. De deur is 217 cm hoog en het plafond 240 cm, dus daar is maar 23 cm vrij. Laat dat nakijken.</li>
+    <li>De binnenunit in de polyvalente ruimte zelf is niet getekend. Het plan voorziet daar een voeding op de bergingmuur, vlak bij de voorgestelde boekenkast.</li>
+  </ul>
+  <h3>Tuinberging en buitenkant</h3>
+  <ul>
+    <li>De tuinberging meet 3,00 × 2,10 m en ligt naast de berging, met een eigen deur van 100 × 240 cm in de rechtergevel. Ze is leeg getekend. Op de wand naar de polyvalente ruimte zie je de achterkant van de inbouwkast van SR.</li>
+    <li>De knop Buitenkant toont het volume van 6,14 × 6,50 m en 3,00 m hoog, met verticale blokprofielen in Toffee Oak (type Block 16, met echte diepte getekend), een zwarte dakrand, het raam, de inkomdeur en de deur van de tuinberging die zoals de gevel bekleed is.</li>
+    <li>Buiten staan ook de vier camera's op twee hoeken, het deurpaneel links van de inkomdeur en de twee regenwaterafvoeren.</li>
+    <li>Tegen de achtergevel (de noordzijde, achter de twee bergingen) staat de buitenunit van de warmtepomp, recht achter de binnenunit in de berging, en hangt aan de oostkant een buitenkraan. De plaats van de unit langs de gevel, de hoogte van de kraan (60 cm) en haar afstand tot de hoek (80 cm) zijn aannames. Het water komt binnen op de linkermuur van de berging, dus de leiding naar de kraan loopt door de berging en de tuinberging.</li>
+    <li>In de rij Gevel kies je tussen de vier kleuren uit de plannen: Toffee Oak, Coriander Oak, Grey Oak en Truffle Oak. Met de buitenkant aan zijn het raam en de glazen inkomdeur doorzichtig, van buiten naar binnen en van binnen naar buiten, en staat het gebouw onder een lichte hemel op gras. Van binnenuit blijven de gevels onzichtbaar, zodat je met de buitenkant aan nog steeds door de ruimtes kan kijken. Van bovenaf dekt het dak alles af.</li>
+  </ul>
+  <h3>Perceel en woning</h3>
+  <ul>
+    <li>Met de buitenkant aan zie je het hele perceel van 20 × 63 m, overgenomen van het inplantingsplan: het tuinkantoor op 3 m van de zijgrens, het terras naast de inkomdeur, de ronde verharding, de woning 18,5 m verder en de straat vooraan. Het standpunt Perceel toont alles in één beeld.</li>
+    <li>De hagen staan niet op de plannen en zijn getekend volgens opgave van de eigenaar: een conifeerhaag van ongeveer 3,5 m op beide zijgrenzen, van de voorgevellijn van de woning tot de voorkant van het tuinkantoor, en een laurierhaag van ongeveer 3 m op de achtergrens. De dikte van 1 m is een aanname.</li>
+    <li>De woning volgt het grondplan, de vier gevels en de doorsnede van de verbouwing uit 2017: het overdekte terras en de keukenuitbreiding met plat dak op 3,25 m, de bureauvleugel, de leefruimte en zithoek onder een zadeldak met de nok op 4,46 m, het inkomblok, en de slaapkamers onder twee lessenaarsdaken tot ongeveer 6 m, met de uitspringende kamer boven de garage. Wit pleisterwerk, donkere daken en dakranden.</li>
+    <li>De woning is ook vanbinnen getekend. Muren, binnendeuren en de plaats en breedte van ramen en buitendeuren komen van het grondplan (schaal 1:100); de hoogte van de ramen is afgelezen van de geveltekeningen. De ramen zijn doorzichtig: je kijkt van buiten naar binnen en van binnen naar de tuin. Het standpunt Woning en de knop Woning zonder dak (rij Toon) tonen de indeling van bovenaf.</li>
+    <li>Het overdekte terras ligt in polybeton. Volgens opgave van de eigenaar loopt dat 1 m voorbij de achtergevel, langs het grote keukenraam en om de hoek tot aan de zijdeur van de keuken, met de oostrand op de oostgevellijn van de woning. De westrand op de lijn van de westgevel en het einde ter hoogte van de zijdeur zijn aannames.</li>
+    <li>De woning heeft halve verdiepingen. Keuken, leefruimte, inkomhal, berging en badkamer liggen op peil 0, het bureau en de zitput 55 cm lager, twee slaapkamers op +115 cm boven de kelder, en een badkamer en een slaapkamer op +167 cm boven de garage.</li>
+    <li>Niet getekend in de woning: de kelder en de garage (gesloten volumes, de trap naar de kelder is afgesloten), de meeste deurbladen van binnendeuren, sanitair, en meubels buiten keuken, leefruimte en zitput.</li>
+    <li>De keuken is ingericht volgens het grondplan en een foto van de eigenaar. Van het grondplan komen de plaats en maat van het eiland (100 × 300 cm, met spoelbak), de kastenwand (koelkast, ovens, kookplaat), de eettafel en de drie lichtstraten: 0,60 × 1,80 m en 0,80 × 2,40 m in het keukendak en 1,50 × 1,50 m boven het terras. Van de foto komen de afwerking (eiken fronten, wit werkblad en witte zijwangen, witte kolomkasten, eiken bovenkasten met een koraalrode strook erboven, gepolierde betonvloer), de hanglamp boven de tafel en de drie zwarte spots boven het eiland. Hoogtes van de kasten en de plaats van lamp en spots zijn van de foto geschat. Er staan zes gelijke stoelen; de kinderstoel en alles wat los op tafel en werkblad staat zijn weggelaten.</li>
+    <li>De leefruimte en de zitput volgen foto's van de eigenaar. De zitput ligt drie treden lager dan de leefruimte, achter een inox leuning; de diepte van 55 cm is van de foto's geschat, het grondplan vermeldt er peil 0. In de zitput: de marmeren haard op een zwarte plaat die als bank met laden doorloopt, boekenplanken, een petrolblauwe wand met dressoir, een oorfauteuil met booglamp, een witte tafel, en een houten jaloezie voor het voorraam. In de leefruimte: de tv-wand met behang, het tv-meubel, de lederen hoekzetel, twee salontafels, en stalen glazen deuren naar het bureau en naar de gang. De vloer is gepolierde beton tot net voorbij de oude achtergevel en daarna marmer, ook in de zitput en de gang. In de keuken staat tegen de oude achtergevel een witte kastenwand met een verlichte eiken nis. Plaatsen en maten van meubels zijn geschat; gordijnen, planten, luidsprekers en losse spullen zijn weggelaten.</li>
+    <li>Aannames in de woning: de berging naast de keuken staat op het plan nog als slaapkamer en is op peil 0 gelegd; de deur in de zuidmuur van het bureau begint op maaiveldhoogte; de vloer van de gang is marmer zoals de trap die door de glazen deur te zien is; de wand tussen de zitput en de leuning is wit; de plafonds van de slaapkamers zijn vlak; de dakrand van de bureauvleugel ligt op 2,85 m.</li>
+    <li>De buurwoningen nr. 1 en nr. 5 staan er als grijze volumes, op de plaats van het inplantingsplan.</li>
+    <li>Volgens de noordpijl kijkt het raam naar het zuiden, richting woning, en ligt de gevel met de deuren en het terras op het oosten.</li>
+  </ul>
+  <h3>Navigeren</h3>
+  <ul>
+    <li>Muis: slepen draait, Shift of rechtsklik + slepen verschuift het beeld, scrollen zoomt.</li>
+    <li>Aanraakscherm: één vinger draait, twee vingers verschuiven en zoomen.</li>
+    <li>Dubbelklik op een punt om daar het draaipunt te leggen.</li>
+    <li>Toetsenbord: pijltjes of WASD verplaatsen het draaipunt, Q en E of Page Down en Page Up gaan omlaag en omhoog, + en − zoomen.</li>
+  </ul>
+  <h3>Rondlopen</h3>
+  <ul>
+    <li>De knop Rondlopen in de rij Kijk zet je op ooghoogte (1,65 m) in het model, op de plaats van het draaipunt. Dubbelklik dus eerst op een plek als je daar wil starten. De buitenkant gaat mee aan.</li>
+    <li>Klik in het beeld om met de muis rond te kijken, Esc geeft de muis weer vrij. Lukt dat niet, dan kijk je rond door te slepen.</li>
+    <li>Lopen doe je met WASD (ZQSD op een azerty-toetsenbord) of met de pijltjes: omhoog en omlaag lopen, links en rechts draaien. Met Shift loop je snel.</li>
+    <li>Aanraakscherm: slepen op de linkerhelft loopt, slepen op de rechterhelft kijkt rond.</li>
+    <li>Met C of de knop Zithoogte wissel je tussen staan en zitten (ogen op 1,10 m), handig om het beeld vanuit een zetel te beoordelen.</li>
+    <li>Muren, hagen, vaste ramen en de boomstammen houden je tegen. Deuren staan in het model dicht maar je loopt erdoor, en door meubels loop je ook. De ooghoogtes en de loopsnelheid zijn aannames.</li>
+    <li>In de woning kom je binnen langs de schuiframen aan het terras, de keukendeur aan de tuin, de zijdeur of de voordeur. Je volgt er de vloerpeilen: de trappen brengen je naar het bureau en naar de slaapkamers. Een opstap van meer dan 40 cm houdt je tegen.</li>
+    <li>Een standpunt kiezen of opnieuw op Rondlopen klikken brengt je terug naar het gewone draaien.</li>
+  </ul>
+  <h3>VR-bril</h3>
+  <ul>
+    <li>In een browser met WebXR, zoals die van de Meta Quest 3, verschijnt in de rij Kijk de knop VR. Je staat dan op ware grootte in het model. De knop verschijnt niet waar de pagina in een afgeschermd kader draait: open het bestand dan op een eigen https-adres.</li>
+    <li>Alles werkt met de rechter controller. Stick vooruit of achteruit: lopen in de richting waarin je kijkt. Stick links of rechts: 30 graden draaien. Trekker: wijs met de boog naar een plek op de vloer en laat los om erheen te springen. Greep: sneller lopen.</li>
+    <li>Knop A zet de cinemastand aan of uit. Knop B springt naar de volgende plek: tuinkantoor, tuin, leefruimte, keuken, zitput, voortuin. De stick indrukken toont deze uitleg bij de controller.</li>
+    <li>Muren, trappen en vloerpeilen werken zoals bij Rondlopen. Stap je in je eigen kamer door een muur van het model, dan houdt niets je tegen. De sprongafstand, de draaihoek en de snelheid met de greep (3 m/s) zijn aannames, en de VR-weergave is niet met een headset getest.</li>
+  </ul>
+  <p class="note">Aannames, niet uit de plannen: plaats en maat van de buitenunit en de camera's, de breedte van de gevelprofielen (blok van 5 cm om de 10 cm), de precieze dakhellingen van de woning, de hoogte van de buurwoningen, de bomen. Het terrein is vlak getekend, terwijl de voortuin in werkelijkheid ongeveer 60 cm afloopt naar de straat. Verder: afmetingen en exacte plaats van de toestellen en schappen in de berging, meubilair, vloer, kleuren, projectortype, hoogte en type van de luidsprekers. De exacte posities bepaalt de A/V-installateur.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const W=5.45, D=3.62, H=2.40;                       // x: schermwand -> achterwand, z: bergingzijde -> tuinzijde
+const SHIFT=0.08;                                   // zetels 8 cm naar de tuinzijde, weg van de werkplek
+const EAR=new THREE.Vector3(3.10,1.00,D/2+SHIFT);
+const SCR={x:0.14,w:2.40,h:2.40*9/16,y0:0.62};
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x14161a);
+const cam=new THREE.PerspectiveCamera(55,1,0.05,900);
+const L=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
+const B=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o||{}));
+
+// licht
+const hemi=new THREE.HemisphereLight(0xffffff,0x8a8378,0.78); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff3df,0.42); sun.position.set(4,5,9); scene.add(sun);
+const fill=new THREE.DirectionalLight(0xdfe8ff,0.25); fill.position.set(-3,4,-5); scene.add(fill);
+
+// helpers: vlak op een muur. a = afstand langs de muur, off = afstand uit de muur
+function onWall(wall,obj,a,y,off){
+  if(wall==='N'){obj.position.set(a,y,off);}
+  if(wall==='S'){obj.position.set(a,y,D-off);obj.rotation.y=Math.PI;}
+  if(wall==='W'){obj.position.set(off,y,a);obj.rotation.y=Math.PI/2;}
+  if(wall==='E'){obj.position.set(W-off,y,a);obj.rotation.y=-Math.PI/2;}
+  scene.add(obj);return obj;
+}
+function panel(wall,a0,a1,y0,y1,mat,off){
+  return onWall(wall,new THREE.Mesh(new THREE.PlaneGeometry(a1-a0,y1-y0),mat),(a0+a1)/2,(y0+y1)/2,off||0);
+}
+function box(x0,x1,y0,y1,z0,z1,mat){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);
+  m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);scene.add(m);return m;
+}
+
+let variant='A', tagV=null;                          // A = plafondprojector met AT-doek, B = UST-meubel met stijgend scherm
+const COL=[];   // botsvlakken voor de loopmodus: [x0,x1,z0,z1,alleen met buitenkant aan]
+const FLZ=[];   // loopvlakken van de woning: [x0,x1,z0,z1,hoogte a,hoogte b,as]. As 0 is vlak, 1 of 2 is een helling (trap) langs x of z. Buiten deze vlakken loop je op hoogte 0.
+const HTOP=[];const NIGHT=[];  // daken en plafonds van de woning, voor de knop Woning zonder dak
+function collect(n){const g=new THREE.Group();scene.children.slice(n).forEach(c=>g.add(c));scene.add(g);return g;}
+// vloer, plafond, muren (naar binnen gericht, zodat je van buitenaf naar binnen kijkt)
+const parquet=(function(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');let q=11;const r=()=>{q=(q*16807)%2147483647;return q/2147483647;};
+  const rows=10,rh=512/rows;for(let i=0;i<rows;i++){let x=-r()*200;while(x<512){const w=180+r()*200,v=r()*18-9;
+    g.fillStyle='rgb('+Math.round(78+v)+','+Math.round(56+v*0.8)+','+Math.round(40+v*0.6)+')';g.fillRect(x,i*rh,w,rh);
+    g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x,i*rh,1.5,rh);x+=w;}
+    g.fillStyle='rgba(0,0,0,.30)';g.fillRect(0,i*rh,512,1.5);}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(W/1.2,D/1.2);return t;})();   // planken van 12 cm, donker gerookt eiken
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshLambertMaterial({map:parquet}));floor.rotation.x=-Math.PI/2;floor.position.set(W/2,0,D/2);scene.add(floor);
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),L(0x435a68));/* plafond in dezelfde donkere tint als de muren */ceil.rotation.x=Math.PI/2;ceil.position.set(W/2,H,D/2);scene.add(ceil);
+const wallMat=L(0x2f3f4a), darkWall=L(0x1d2126);   // muren mat donker grijsblauw (richting RAL 5008), schermwand bijna zwart
+panel('N',0,W,0,H,wallMat);panel('S',0,3.19,0,H,wallMat);panel('S',4.69,W,0,H,wallMat);panel('E',0,1.27,0,H,wallMat);panel('E',2.27,D,0,H,wallMat);panel('W',0,D,0,H,darkWall);   /* tuinmuur en achterwand met uitsparing voor raam en inkomdeur */
+const slab=new THREE.Mesh(new THREE.BoxGeometry(W+0.7,0.06,D+0.7),L(0x3a3d43));slab.position.set(W/2,-0.031,D/2);scene.add(slab);
+
+// ramen en deuren
+const frame=L(0x17181a), glass=B(0xcfe3ee), glassMats=[glass];
+const dayPanels=[];   /* egale daglichtvlakken: alleen zichtbaar zolang de buitenkant uit staat */
+function glazing(wall,a0,a1,h){panel(wall,a0,a0+0.06,0,h,frame,0.006);panel(wall,a1-0.06,a1,0,h,frame,0.006);panel(wall,a0,a1,h-0.06,h,frame,0.006);panel(wall,a0,a1,0,0.06,frame,0.006);
+  dayPanels.push(panel(wall,a0+0.06,a1-0.06,0.06,h-0.06,glass,0.004));}
+glazing('S',3.19,4.69,H);                       // raam R0.01 tuinzijde
+glazing('E',1.27,2.27,H);                       // inkomdeur D0.01
+panel('N',0.65,1.65,0,2.17,L(0x24313a),0.006);  // deur naar berging
+panel('N',0.69,1.61,0,2.13,wallMat,0.012);
+const knob=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.02,0.04),L(0xb08d57));knob.position.set(1.52,1.05,0.03);scene.add(knob);
+
+// indirecte ledverlichting langs de muren
+const led=B(0xffd9a0);const leds=[];
+[[0.16,W-0.16,0.16,0.19],[0.16,W-0.16,D-0.19,D-0.16],[0.16,0.19,0.16,D-0.16],[W-0.19,W-0.16,0.16,D-0.16]].forEach(r=>leds.push(box(r[0],r[1],H-0.03,H-0.012,r[2],r[3],led)));
+const cove=new THREE.PointLight(0xffc98a,0.25,7);cove.position.set(W/2,H-0.25,D/2);scene.add(cove);
+
+// projectiedoek op 14 cm van de muur, met kader
+const cz=D/2, sy0=SCR.y0, sy1=SCR.y0+SCR.h, sz0=cz-SCR.w/2, sz1=cz+SCR.w/2, fr=0.08;
+const tex=(function(){const c=document.createElement('canvas');c.width=512;c.height=288;const g=c.getContext('2d');
+  const sky=g.createLinearGradient(0,0,0,288);sky.addColorStop(0,'#23304f');sky.addColorStop(.55,'#c9785a');sky.addColorStop(.62,'#f2c58b');sky.addColorStop(.63,'#3b3a45');sky.addColorStop(1,'#15161c');
+  g.fillStyle=sky;g.fillRect(0,0,512,288);g.fillStyle='rgba(255,236,190,.9)';g.beginPath();g.arc(330,172,26,0,7);g.fill();
+  g.fillStyle='#22222b';g.beginPath();g.moveTo(0,181);g.lineTo(90,140);g.lineTo(170,176);g.lineTo(250,150);g.lineTo(300,181);g.fill();
+  return new THREE.CanvasTexture(c);})();
+const screenMat=new THREE.MeshBasicMaterial({color:0xf3f3f0,transparent:true,opacity:1});
+const nScrA=scene.children.length;
+const screen=new THREE.Mesh(new THREE.PlaneGeometry(SCR.w,SCR.h),screenMat);screen.rotation.y=Math.PI/2;screen.position.set(SCR.x,(sy0+sy1)/2,cz);screen.renderOrder=2;scene.add(screen);
+const velvet=L(0x0c0c0e);
+box(0,SCR.x+0.02,sy1,sy1+fr,sz0-fr,sz1+fr,velvet);box(0,SCR.x+0.02,sy0-fr,sy0,sz0-fr,sz1+fr,velvet);
+box(0,SCR.x+0.02,sy0,sy1,sz0-fr,sz0,velvet);box(0,SCR.x+0.02,sy0,sy1,sz1,sz1+fr,velvet);
+const gScrA=collect(nScrA);
+// variant B: stijgend UST-scherm van 100 inch (221 x 125 cm) uit het meubel
+const UST={x:0.08,w:100*0.0254*16/Math.hypot(16,9),y0:0.78};UST.h=UST.w*9/16;UST.y1=UST.y0+UST.h;UST.z0=cz-UST.w/2;UST.z1=cz+UST.w/2;
+const screenMatB=new THREE.MeshBasicMaterial({color:0xb4b7bb});
+const nScrB=scene.children.length;
+(function(){const m=new THREE.Mesh(new THREE.PlaneGeometry(UST.w,UST.h),screenMatB);m.rotation.y=Math.PI/2;m.position.set(UST.x,(UST.y0+UST.y1)/2,cz);scene.add(m);
+  box(UST.x-0.02,UST.x-0.004,0.58,UST.y1+0.03,UST.z0-0.02,UST.z1+0.02,velvet);})();
+const gScrB=collect(nScrB);
+
+// luidsprekers
+const spk=[];const baffle=L(0x1b1c1f), cone=L(0xc9a25a), dome=L(0x8d9096), ring=L(0x3a3c41);
+const topMarks=[], grills=[], gWall=L(0x374955), gDark=L(0x252a31), gCeil=L(0x4f6878), gTop=L(0x7d95a3);   // geschilderde grills: muurkleur, donkere schermwand, plafondwit
+function wallSpeaker(code,where,wall,a,y,kind,off){
+  const g=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.33,0.02),baffle);b.position.z=0.01;g.add(b);
+  const w=new THREE.Mesh(new THREE.CircleGeometry(0.082,28),cone);w.position.set(0,-0.055,0.021);g.add(w);
+  const t=new THREE.Mesh(new THREE.CircleGeometry(0.03,20),dome);t.position.set(0,0.105,0.021);g.add(t);
+  if(!(tagV==='A'&&wall==='W')){const gr=new THREE.Mesh(new THREE.BoxGeometry(0.235,0.345,0.006),wall==='W'?gDark:gWall);gr.position.z=0.025;g.add(gr);grills.push(gr);}   // niet achter het AT-doek
+  onWall(wall,g,a,y,off||0);
+  spk.push({code,where,kind,pos:g.position.clone(),a,y,ref:wall,v:tagV,obj:g});return g;
+}
+function ceilSpeaker(code,where,x,z){
+  const g=new THREE.Group();
+  const r=new THREE.Mesh(new THREE.CircleGeometry(0.125,32),ring);g.add(r);
+  const w=new THREE.Mesh(new THREE.CircleGeometry(0.095,32),cone);w.position.z=0.002;g.add(w);
+  const t=new THREE.Mesh(new THREE.CircleGeometry(0.028,20),dome);t.position.z=0.004;g.add(t);
+  const gr=new THREE.Mesh(new THREE.CircleGeometry(0.128,32),gCeil);gr.position.z=0.007;g.add(gr);grills.push(gr);
+  g.rotation.x=Math.PI/2;g.position.set(x,H-0.006,z);scene.add(g);
+  const u=new THREE.Group();[[0.125,ring,0],[0.095,cone,0.002],[0.028,dome,0.004]].forEach(a=>{const m=new THREE.Mesh(new THREE.CircleGeometry(a[0],32),a[1]);m.position.z=a[2];u.add(m);});
+  const gu=new THREE.Mesh(new THREE.CircleGeometry(0.128,32),gTop);gu.position.z=0.007;u.add(gu);grills.push(gu);
+  u.rotation.x=-Math.PI/2;u.position.set(x,H+0.004,z);scene.add(u);topMarks.push(u);                 // zelfde speaker, zichtbaar van bovenaf
+  spk.push({code,where,kind:'c',pos:g.position.clone(),a:x,y:H,z,ref:'C'});
+}
+tagV='A';
+wallSpeaker('L','Achter doek','W',cz+0.95,1.25,'s');
+wallSpeaker('C','Achter doek','W',cz,1.25,'s');
+wallSpeaker('R','Achter doek','W',cz-0.95,1.25,'s');
+tagV='B';
+wallSpeaker('L','Naast scherm, in de muur','W',D-0.45,1.10,'s');
+wallSpeaker('C','In het meubelfront','W',cz,0.30,'s',0.602).rotation.z=Math.PI/2;
+wallSpeaker('R','Naast scherm, in de muur','W',0.45,1.10,'s');
+tagV=null;
+wallSpeaker('SL','Zijmuur tuin','S',2.72,1.35,'s');
+wallSpeaker('SR','Zijmuur berging','N',2.72,1.35,'s');
+wallSpeaker('SBL','Achterwand','E',2.92,1.45,'s');
+wallSpeaker('SBR','Achterwand','E',0.70,1.45,'s');
+ceilSpeaker('TFL','Plafond voor',1.85,D-0.91);ceilSpeaker('TFR','Plafond voor',1.85,0.91);
+ceilSpeaker('TRL','Plafond achter',4.35,D-0.91);ceilSpeaker('TRR','Plafond achter',4.35,0.91);
+const nSubA=scene.children.length;
+box(0.16,0.56,0,0.42,0.10,0.50,L(0x202226));
+const subFace=new THREE.Mesh(new THREE.CircleGeometry(0.15,32),L(0x3b3d42));subFace.rotation.y=Math.PI/2;subFace.position.set(0.562,0.21,0.30);scene.add(subFace);
+spk.push({code:'SUB',where:'Rechtsvoor, naast doek',kind:'s',pos:new THREE.Vector3(0.36,0.45,0.30),sub:true,v:'A',obj:collect(nSubA)});
+const nSubB=scene.children.length;
+box(0.16,0.56,0,0.42,0.10,0.50,L(0x202226));
+(function(){const f=new THREE.Mesh(new THREE.CircleGeometry(0.15,32),L(0x3b3d42));f.rotation.y=Math.PI/2;f.position.set(0.562,0.21,0.30);scene.add(f);})();
+spk.push({code:'SUB',where:'Rechtsvoor, naast meubel',kind:'s',pos:new THREE.Vector3(0.36,0.45,0.30),sub:true,v:'B',obj:collect(nSubB)});
+
+// meubilair (aanname)
+const dw=L(0x4a3223), dwTop=L(0x5a3e2b);   // donker walnoot
+const fab=L(0x5f6a72), fab2=L(0x55606a), wood=L(0x8a6a48), white=L(0xf1efeb), dark=L(0x24262a);
+const rug=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.6),L(0x2a3644));/* tapijt 230 x 260 cm */rug.rotation.x=-Math.PI/2;rug.position.set(2.75,0.004,cz);scene.add(rug);
+function gbox(g,x0,x1,y0,y1,z0,z1,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);g.add(m);}
+const nCabA=scene.children.length;
+box(0,0.58,0.05,0.42,cz-1.20,cz+1.20,dw);box(0,0.60,0.42,0.45,cz-1.21,cz+1.21,dwTop);box(0.03,0.55,0,0.05,cz-1.17,cz+1.17,dark);   // laag tv-meubel 242 x 60 x 45
+[-0.60,0,0.60].forEach(d=>box(0.581,0.584,0.07,0.40,cz+d-0.004,cz+d+0.004,dark));
+const gCabA=collect(nCabA);
+const nCabB=scene.children.length;                                           // UST-meubel 245 x 60 x 58 met schermgleuf en projector
+box(0,0.58,0.05,0.55,cz-1.225,cz+1.225,dw);box(0.14,0.60,0.55,0.58,cz-1.235,cz+1.235,dwTop);box(0,0.14,0.55,0.58,cz-1.235,cz+1.235,dark);box(0.03,0.55,0,0.05,cz-1.195,cz+1.195,dark);
+[-0.62,0.62].forEach(d=>box(0.581,0.584,0.07,0.53,cz+d-0.004,cz+d+0.004,dark));
+box(0.24,0.57,0.58,0.69,cz-0.27,cz+0.27,L(0xe9e9e6));box(0.27,0.40,0.69,0.695,cz-0.10,cz+0.10,dark);
+const gCabB=collect(nCabB);const PJB=new THREE.Vector3(0.33,0.695,cz);
+const walnut=L(0x5a3c28), axvall=L(0x3b4a5e), axvall2=L(0x344255);
+const chairs=[0,1,2].map(()=>{const g=new THREE.Group();                // IKEA EKENÄSET: 65 x 74 x 75 cm, zithoogte 44, kijkt naar -x
+  [[-0.33,-0.30],[-0.33,0.30],[0.31,-0.30],[0.31,0.30]].forEach(q=>gbox(g,q[0]-0.02,q[0]+0.02,0,0.57,q[1]-0.02,q[1]+0.02,walnut));
+  gbox(g,-0.37,0.35,0.56,0.60,-0.325,-0.275,walnut);gbox(g,-0.37,0.35,0.56,0.60,0.275,0.325,walnut);     // houten armleuningen
+  gbox(g,-0.33,0.33,0.27,0.32,-0.28,0.28,walnut);                                                         // zitframe
+  gbox(g,-0.31,0.21,0.32,0.44,-0.275,0.275,axvall);                                                       // zitkussen 55 x 52
+  const bk=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.36,0.55),axvall2);bk.position.set(0.275,0.585,0);bk.rotation.z=-0.2;g.add(bk);
+  scene.add(g);return g;});
+const table=new THREE.Group();scene.add(table);                              // ronde salontafel, diameter 55 cm
+(function(){const c=(r,h,y,m)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,36),m);k.position.y=y;table.add(k);};c(0.275,0.03,0.405,dwTop);c(0.03,0.37,0.205,dark);c(0.17,0.02,0.01,dark);})();
+box(3.05,W,0.71,0.75,0,0.80,dwTop);                           // werkplek 240 x 80
+box(3.05,3.09,0,0.71,0,0.80,dw);box(W-0.04,W,0,0.71,0,0.80,dw);
+box(4.05,4.75,0.86,1.26,0.10,0.13,dark);box(4.36,4.44,0.75,0.90,0.10,0.14,dark);   // monitor
+box(4.18,4.62,0.42,0.48,0.95,1.39,dark);box(4.18,4.62,0.48,0.95,1.34,1.39,dark);box(4.37,4.43,0,0.42,1.14,1.20,dark); // bureaustoel
+box(W-0.60,W,0,0.88,2.27,D,dw);box(W-0.62,W,0.88,0.91,2.27,D,dwTop);     // koffiehoek
+box(W-0.48,W-0.12,0.905,0.915,2.45,2.95,L(0x9a9da3));                               // spoelbak
+box(W-0.42,W-0.16,0.91,1.22,3.12,3.48,dark);                                        // koffiemachine
+panel('E',2.30,2.42,1.10,1.28,L(0x111214),0.008);                                   // touchpanel
+// opbergen (voorstel): boekenkast, wandplanken boven de werkplek, plank boven de koffiehoek
+const stor=new THREE.Group();scene.add(stor);
+const sb=(x0,x1,y0,y1,z0,z1,m)=>gbox(stor,x0,x1,y0,y1,z0,z1,m);
+const bookCols=[0x8c5a3c,0x3b4a5e,0xc9b79a,0x6f7f6a,0x9a3f32,0x2b2f36,0xd8cfc0,0x55606a].map(c=>L(c));
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+function books(x0,x1,y,zf,depth,along){let x=x0+0.02;while(x<x1-0.06){const w=0.025+rnd()*0.03,h=0.19+rnd()*0.09;
+    if(rnd()<0.12){x+=0.12;continue;}
+    if(along==='x')sb(x,x+w,y,y+h,zf-depth,zf,bookCols[Math.floor(rnd()*8)]);else sb(zf,zf+depth,y,y+h,x,x+w,bookCols[Math.floor(rnd()*8)]);
+    x+=w+0.004;}}
+(function(){const x0=1.75,x1=2.50,d=0.30,h=2.00;                       // boekenkast 75 x 30 x 200 tussen binnendeur en SR
+  sb(x0,x1,0,h,0,0.012,L(0x24313a));sb(x0,x0+0.02,0,h,0,d,walnut);sb(x1-0.02,x1,0,h,0,d,walnut);
+  [0.06,0.44,0.82,1.20,1.58,1.98].forEach(y=>sb(x0,x1,y,y+0.02,0,d,walnut));
+  [0.08,0.46,0.84,1.22,1.60].forEach((y,i)=>{if(i===2){books(x0+0.02,x0+0.40,y,0.26,0.20,'x');sb(x0+0.48,x0+0.66,y,y+0.16,0.08,0.24,L(0xc9b79a));}else books(x0+0.02,x1-0.02,y,0.26,0.20,'x');});})();
+[1.40,1.75].forEach((y,i)=>{sb(3.15,5.35,y,y+0.03,0,0.22,walnut);                    // twee wandplanken 220 x 22 boven de werkplek
+  books(i?3.2:4.3,i?4.1:5.3,y+0.03,0.20,0.17,'x');sb(i?4.6:3.4,i?4.9:3.62,y+0.03,y+0.03+(i?0.14:0.22),0.04,0.18,L(i?0xc9b79a:0x6f7f6a));});
+sb(W-0.20,W,1.85,1.88,2.50,3.52,walnut);                                                // plank 100 x 20 boven de koffiehoek
+[2.62,2.74,2.86,2.98].forEach(z=>sb(W-0.15,W-0.07,1.88,1.97,z,z+0.08,L(0xf1efeb)));sb(W-0.17,W-0.05,1.88,2.10,3.25,3.37,L(0x6f7f6a));
+// berging 2,36 x 2,10 m achter de bergingmuur (wand van 8 cm ertussen)
+const BW=2.36, BZ0=-2.18, BZ1=-0.08, bWall=L(0xe7e4de);
+function plane(w,h,x,y,z,ry,mat,rx){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;if(rx)m.rotation.x=rx;scene.add(m);return m;}
+plane(BW,BZ1-BZ0,BW/2,0,(BZ0+BZ1)/2,0,L(0x6a6c70),-Math.PI/2);plane(BW,BZ1-BZ0,BW/2,H,(BZ0+BZ1)/2,0,L(0xf2f0ec),Math.PI/2);
+plane(BW,H,BW/2,H/2,BZ0,0,bWall);plane(BW,H,BW/2,H/2,BZ1,Math.PI,bWall);
+plane(BZ1-BZ0,H,0,H/2,(BZ0+BZ1)/2,Math.PI/2,bWall);plane(BZ1-BZ0,H,BW,H/2,(BZ0+BZ1)/2,-Math.PI/2,bWall);
+plane(1.00,2.17,1.15,1.085,BZ1-0.006,Math.PI,L(0x24313a));plane(0.92,2.13,1.15,1.065,BZ1-0.012,Math.PI,wallMat);      // binnendeur, bergingzijde
+const slab2=new THREE.Mesh(new THREE.BoxGeometry(BW+0.7,0.06,BZ1-BZ0+0.35),L(0x3a3d43));slab2.position.set(BW/2,-0.031,(BZ0+BZ1)/2-0.17);scene.add(slab2);
+box(0.03,0.63,1.00,1.80,BZ1-0.14,BZ1,L(0xd9dbde));box(0.07,0.59,1.05,1.75,BZ1-0.15,BZ1-0.14,L(0xb9bcc1));              // zekeringkast, verplaatst naast de deur
+box(1.35,2.15,2.02,2.31,BZ0,BZ0+0.22,L(0xf4f4f2));box(1.40,2.10,2.03,2.06,BZ0+0.22,BZ0+0.225,L(0xc9cbce));              // binnenunit lucht-lucht
+box(1.72,2.32,0,1.80,BZ1-0.90,BZ1-0.30,L(0x1b1c1f));box(1.76,2.28,0.06,1.74,BZ1-0.91,BZ1-0.90,L(0x2c3138));             // serverkast 60 x 60 x 180, 30 cm van de muur, front naar achteren
+(function(){const t=new THREE.Mesh(new THREE.TorusGeometry(0.20,0.035,10,28),L(0x3f7fd0));t.position.set(2.02,1.05,BZ1-0.06);scene.add(t);})();box(1.99,2.05,1.25,2.36,BZ1-0.05,BZ1-0.02,L(0x3f7fd0));   // service loop en kabelbundel naar het plafond
+[0.25,0.45,0.65,0.85,1.05,1.25,1.45].forEach(y=>box(1.80,2.24,y,y+0.012,BZ1-0.913,BZ1-0.91,L(0x4fd08a)));
+box(1.80,2.02,1.95,2.13,BZ1-0.05,BZ1,L(0xf1efeb));                                                                       // Access Hub
+box(0,0.03,0.50,0.60,-1.23,-1.13,L(0x3f8fd0));box(0,0.03,0.50,0.60,-1.08,-0.98,L(0xd0503f));                           // koud en warm water
+box(BW-0.02,BW,1.85,2.15,-1.35,-0.95,L(0xb9bcc1));                                                                      // akoestisch muurrooster
+const smoke=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.03,20),L(0xf4f4f2));smoke.position.set(1.18,H-0.015,-1.13);scene.add(smoke);
+// schappen van 40 cm diep in de berging (U-vorm), onderdeel van 'Opbergen'
+(function(){const sh=L(0xc9b79a), post=L(0x2c3138), d=0.40, crate=[0x6f7f6a,0x3b4a5e,0xd8cfc0,0x8c5a3c,0x55606a,0xb9bcc1].map(c=>L(c));
+  const fill=(x0,x1,y,z0,z1,alongX)=>{let a=(alongX?x0:z0)+0.05;const end=(alongX?x1:z1)-0.05;while(a<end-0.2){const w=0.22+rnd()*0.16,h=0.16+rnd()*0.14;
+      if(rnd()<0.25){a+=w;continue;}
+      if(alongX)sb(a,Math.min(a+w,end),y,y+h,z0+0.05,z1-0.06,crate[Math.floor(rnd()*6)]);else sb(x0+0.05,x1-0.06,y,y+h,a,Math.min(a+w,end),crate[Math.floor(rnd()*6)]);a+=w+0.04;}};
+  [0.90,1.30,1.70,2.05].forEach(y=>{sb(0,d,y,y+0.03,BZ0,-0.95,sh);if(y<2)fill(0,d,y+0.03,BZ0+d,-0.95,false);});                 // linkermuur, onderaan vrij voor water
+  sb(d-0.03,d,0,2.08,-0.98,-0.95,post);
+  [0.10,0.50,0.90,1.30,1.65].forEach(y=>{sb(d,BW,y,y+0.03,BZ0,BZ0+d,sh);fill(d,BW,y+0.03,BZ0,BZ0+d,true);});                   // achtermuur
+  sb(d,1.30,2.05,2.08,BZ0,BZ0+d,sh);
+  [d,1.36,BW-0.03].forEach((x,i)=>sb(x,x+0.03,0,i?1.68:2.08,BZ0+d-0.03,BZ0+d,post));
+  })();
+// plafondlampen: rechthoekig 120 x 30 boven het werkblad, rond 53 cm centraal. Dikte is een aanname.
+const lampWhite=B(0xfff1d6), lampSky=B(0xa9d6ff), lampGlow=new THREE.MeshBasicMaterial({color:0xffe2b0,transparent:true,opacity:0.35});
+const nLamp=scene.children.length;
+box(3.65,4.85,H-0.05,H,0.30,0.60,L(0xf4f4f2));box(3.67,4.83,H-0.053,H-0.05,0.32,0.58,lampWhite);
+plane(1.36,0.46,4.25,H-0.004,0.45,0,lampGlow,Math.PI/2);
+(function(){const c=(r,h,y,m)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,48),m);k.position.set(W/2,y,cz);scene.add(k);};
+  c(0.265,0.07,H-0.035,L(0xf4f4f2));c(0.235,0.004,H-0.072,lampSky);c(0.34,0.002,H-0.003,lampGlow);})();
+const gLamp=collect(nLamp);
+// access point Ø 206 x 32,5 mm, zwart, aan het plafond achter de projector
+const nAP=scene.children.length;
+(function(){const c=(r,h,y,m)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,40),m);k.position.set(4.80,y,cz);scene.add(k);};
+  c(0.103,0.0325,H-0.016,L(0x17181a));c(0.035,0.002,H-0.0335,B(0x3f8fd0));})();
+const gAP=collect(nAP);
+// tuinberging 3,00 x 2,10 m naast de berging (wand van 9 cm ertussen), deur D0.02 in de rechtergevel
+const TX0=2.45, TX1=W, TM=(BZ0+BZ1)/2;
+plane(TX1-TX0,BZ1-BZ0,(TX0+TX1)/2,0,TM,0,L(0x6a6c70),-Math.PI/2);plane(TX1-TX0,BZ1-BZ0,(TX0+TX1)/2,H,TM,0,L(0xf2f0ec),Math.PI/2);
+plane(TX1-TX0,H,(TX0+TX1)/2,H/2,BZ0,0,bWall);plane(TX1-TX0,H,(TX0+TX1)/2,H/2,BZ1,Math.PI,bWall);
+plane(BZ1-BZ0,H,TX0,H/2,TM,Math.PI/2,bWall);plane(BZ1-BZ0,H,TX1,H/2,TM,-Math.PI/2,bWall);
+plane(1.00,2.40,TX1-0.006,1.20,-0.73,-Math.PI/2,L(0x2a2c30));plane(0.92,2.34,TX1-0.012,1.19,-0.73,-Math.PI/2,L(0x3a3d43));       // deur D0.02, binnenzijde
+box(TX0,TX0+0.02,1.85,2.15,-1.35,-0.95,L(0xb9bcc1));                                                                           // akoestisch muurrooster
+box(2.57,2.87,1.15,1.55,BZ1-0.10,BZ1,L(0xb79a78));                                                                             // achterkant van de inbouwkast van SR
+box(BW+0.35,W+0.35,-0.061,-0.001,BZ0-0.35,-0.35,L(0x3a3d43));
+// muurkoppen: tonen de muurdiktes als plattegrond wanneer je van bovenaf kijkt
+const nCap=scene.children.length;
+(function(){const X0=-0.35,X1=W+0.35,Z0=BZ0-0.35,Z1=D+0.35,m=L(0x4a4e55),y0=H+0.005,y1=H+0.02;
+  box(X0,X1,y0,y1,Z0,BZ0,m);box(X0,X1,y0,y1,D,Z1,m);box(X0,0,y0,y1,BZ0,D,m);box(W,X1,y0,y1,BZ0,D,m);
+  box(BW,TX0,y0,y1,BZ0,BZ1,m);box(0,W,y0,y1,BZ1,0,m);})();
+const gCaps=collect(nCap);
+// buitenkant: gevels in verticale profielen (Toffee Oak), zwarte dakrand, dak, schrijnwerk, camera's. Gevels kijken naar buiten, dus van binnenuit blijven ze onzichtbaar.
+let cladIM=null, cladRec=null, skyMat=null;
+const nExt=scene.children.length;
+(function(){const X0=-0.35,X1=W+0.35,Z0=BZ0-0.35,Z1=D+0.35,HT=3.00,xm=(X0+X1)/2,zm=(Z0+Z1)/2;
+  const clad=(function(){const c=document.createElement('canvas');c.width=128;c.height=16;const g=c.getContext('2d');
+    for(let i=0;i<4;i++){g.fillStyle=['#7a6552','#6d5947','#74604e','#685544'][i];g.fillRect(i*32,0,32,16);g.fillStyle='rgba(0,0,0,.45)';g.fillRect(i*32,0,3,16);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(i*32+3,0,3,16);}
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(20,1);return new THREE.MeshLambertMaterial({map:t});})();
+  const black=L(0x141516), gl=B(0x31414c);
+  const rec=L(0x54432f);cladRec=rec;                                                                                                        // terugliggend vlak tussen de blokken
+  plane(3.19-X0,HT,(X0+3.19)/2,HT/2,Z1,0,rec);plane(X1-4.69,HT,(4.69+X1)/2,HT/2,Z1,0,rec);plane(1.50,HT-2.40,3.94,(HT+2.40)/2,Z1,0,rec);        // voorgevel rond het raam
+  plane(1.27-Z0,HT,X1,HT/2,(Z0+1.27)/2,Math.PI/2,rec);plane(Z1-2.27,HT,X1,HT/2,(2.27+Z1)/2,Math.PI/2,rec);plane(1.00,HT-2.40,X1,(HT+2.40)/2,1.77,Math.PI/2,rec);   // rechtergevel rond de inkomdeur
+  plane(X1-X0,HT,xm,HT/2,Z0,Math.PI,rec);plane(Z1-Z0,HT,X0,HT/2,zm,-Math.PI/2,rec);
+  const glT=new THREE.MeshBasicMaterial({color:0x9cc3d6,transparent:true,opacity:0.22,depthWrite:false,side:THREE.DoubleSide});                      // halfdoorzichtig glas
+  box(3.17,3.19,0,2.42,D,Z1,black);box(4.69,4.71,0,2.42,D,Z1,black);box(3.19,4.69,2.40,2.42,D,Z1,black);                      // dagkanten raam
+  box(W,X1,0,2.42,1.25,1.27,black);box(W,X1,0,2.42,2.27,2.29,black);box(W,X1,2.40,2.42,1.27,2.27,black);                      // dagkanten inkomdeur
+  // blokprofielen met echte diepte (type Block 16): blok van 5 cm, 5 cm terugliggend, 1,8 cm diep. De verdeling valt samen met de randen van raam en deuren.
+  (function(){const M=0.10,BL=0.05,DP=0.018,TOP=HT-0.10,items=[];
+    const col=(a0,a1,phase,f)=>{for(let c=phase+Math.ceil((a0+0.03-phase)/M)*M;c<a1-0.03;c+=M)f(c);};
+    const seg=(axis,fixed,sign,c,y0,y1)=>items.push(axis==='x'?[c,(y0+y1)/2,fixed+sign*DP/2,BL,y1-y0,DP]:[fixed+sign*DP/2,(y0+y1)/2,c,DP,y1-y0,BL]);
+    col(X0,X1,3.19+0.05,c=>{if(c>3.19&&c<4.69)seg('x',Z1,1,c,2.40,TOP);else seg('x',Z1,1,c,0.02,TOP);});                         // voorgevel, raam uitgespaard
+    col(X0,X1,3.19+0.05,c=>seg('x',Z0,-1,c,0.02,TOP));                                                                           // achtergevel
+    col(Z0,Z1,-1.23+0.05,c=>{if(c>1.27&&c<2.27)seg('z',X1,1,c,2.40,TOP);                                                        // rechtergevel, inkomdeur uitgespaard
+      else if(c>-1.23&&c<-0.23){seg('z',X1,1,c,0.02,2.385);seg('z',X1,1,c,2.40,TOP);}                                          // deur tuinberging: profielen lopen door, met een voeg bovenaan
+      else seg('z',X1,1,c,0.02,TOP);});
+    col(Z0,Z1,-1.23+0.05,c=>seg('z',X0,-1,c,0.02,TOP));                                                                          // linkergevel
+    const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff}),items.length),o=new THREE.Object3D();
+    const tones=[0x86705b,0x7a6552,0x8b7560,0x74604e].map(c=>new THREE.Color(c));
+    items.forEach((a,i)=>{o.position.set(a[0],a[1],a[2]);o.scale.set(a[3],a[4],a[5]);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,tones[(i*7)%4]);});
+    im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;scene.add(im);cladIM=im;})();
+  plane(X1-X0+0.04,Z1-Z0+0.04,xm,HT,zm,0,L(0x2b2d30),-Math.PI/2);                                                              // dak
+  box(X0-0.03,X1+0.03,HT-0.10,HT+0.02,Z1,Z1+0.03,black);box(X0-0.03,X1+0.03,HT-0.10,HT+0.02,Z0-0.03,Z0,black);
+  box(X1,X1+0.03,HT-0.10,HT+0.02,Z0,Z1,black);box(X0-0.03,X0,HT-0.10,HT+0.02,Z0,Z1,black);                                      // zwarte dakrand
+  plane(0.06,2.40,3.22,1.20,Z1+0.006,0,black);plane(0.06,2.40,4.66,1.20,Z1+0.006,0,black);plane(1.50,0.06,3.94,2.37,Z1+0.006,0,black);plane(1.50,0.06,3.94,0.03,Z1+0.006,0,black);plane(1.38,2.28,3.94,1.20,Z1+0.003,0,glT);   // raam R0.01: kader en glas
+  plane(0.06,2.40,X1+0.006,1.20,2.24,Math.PI/2,black);plane(0.06,2.40,X1+0.006,1.20,1.30,Math.PI/2,black);plane(1.00,0.06,X1+0.006,2.37,1.77,Math.PI/2,black);plane(1.00,0.06,X1+0.006,0.03,1.77,Math.PI/2,black);plane(0.88,2.28,X1+0.003,1.20,1.77,Math.PI/2,glT);   // inkomdeur D0.01: kader en glas
+  plane(1.00,2.40,X1+0.006,1.20,-0.73,Math.PI/2,black);plane(0.97,2.37,X1+0.012,1.20,-0.73,Math.PI/2,rec);
+  box(X1+0.012,X1+0.04,1.00,1.14,-0.345,-0.315,black);
+  const turret=(x,y,z,dx,dz)=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.03,20),black);a.position.set(x+dx*0.015,y,z+dz*0.015);a.rotation.z=dx?Math.PI/2:0;a.rotation.x=dz?Math.PI/2:0;scene.add(a);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.042,18,14),black);b.position.set(x+dx*0.05,y-0.01,z+dz*0.05);scene.add(b);};
+  turret(X1,2.72,Z0+0.25,1,0);turret(X1-0.25,2.72,Z0,0,-1);turret(X0+0.25,2.72,Z1,0,1);turret(X0,2.72,Z1-0.25,-1,0);          // 4 camera's op twee hoeken
+  box(X1,X1+0.03,1.34,1.56,2.52,2.57,black);box(X1+0.03,X1+0.032,1.42,1.50,2.527,2.563,B(0x3f6f8f));                           // deurpaneel links van de inkomdeur
+  box(1.32,2.17,0.10,0.75,Z0-0.48,Z0-0.12,L(0xd9dbde));(function(){const f=new THREE.Mesh(new THREE.CircleGeometry(0.24,28),L(0x55585d));f.rotation.y=Math.PI;f.position.set(1.745,0.43,Z0-0.482);scene.add(f);})();   // buitenunit warmtepomp tegen de achtergevel (noord), recht achter de binnenunit in de berging. Plaats langs de gevel is een aanname.
+  (function(){const kx=5.0,ky=0.60,cr=L(0xb9bcc0);box(kx-0.035,kx+0.035,ky-0.035,ky+0.035,Z0-0.012,Z0,cr);box(kx-0.016,kx+0.016,ky-0.016,ky+0.016,Z0-0.11,Z0-0.012,cr);
+    box(kx-0.013,kx+0.013,ky-0.075,ky-0.016,Z0-0.11,Z0-0.084,cr);box(kx-0.045,kx+0.045,ky+0.016,ky+0.030,Z0-0.075,Z0-0.055,black);})();   // buitenkraan aan de oostkant van de achtergevel. Hoogte 60 cm en x = 5,00 zijn aannames.
+  box(X1-0.34,X1-0.26,0,HT-0.10,Z0-0.08,Z0,black);box(X0-0.08,X0,0,HT-0.10,Z1-0.42,Z1-0.34,black);                             // regenwaterafvoeren
+  // perceel van 20 x 63 m volgens het inplantingsplan: tuinkantoor op 3 m van de zijgrens, woning 18,5 m verder, straat vooraan
+  const PX0=-3.35,PX1=16.65,PZ0=-9.85,PZ1=53.25,pxm=(PX0+PX1)/2,pav=L(0xa7a59f),pav2=L(0x8e8c87),hw=L(0xd8d4cb),hx=L(0xc8c5be),hr=new THREE.MeshLambertMaterial({color:0x5b5653,side:THREE.DoubleSide});
+  const holed=(x0,x1,z0,z1,hs,y,m)=>{const xs=[x0,x1],zs=[z0,z1];hs.forEach(h=>{xs.push(h[0],h[1]);zs.push(h[2],h[3]);});xs.sort((a,b)=>a-b);zs.sort((a,b)=>a-b);
+    for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){const cx=(xs[i]+xs[i+1])/2,cz=(zs[j]+zs[j+1])/2;if(xs[i+1]-xs[i]<1e-6||zs[j+1]-zs[j]<1e-6)continue;
+      if(!hs.some(h=>cx>h[0]&&cx<h[1]&&cz>h[2]&&cz<h[3]))plane(xs[i+1]-xs[i],zs[j+1]-zs[j],cx,y,cz,0,m,-Math.PI/2);}};                 // grondvlak met rechthoekige gaten hs
+  holed(pxm-450,pxm+450,-430,470,[[PX0,PX1,PZ0,PZ1]],-0.078,L(0x66755b));                                                         // omgeving rond het perceel
+  holed(PX0,PX1,PZ0,PZ1,[[-0.30,1.95,25.76,30.31],[-0.25,4.30,31.78,36.50]],-0.070,L(0x748a5e));                                  // gazon van het perceel, met gaten onder het verdiepte bureau en de zitput van de woning
+  [[PX0-0.04,PX0,PZ0,PZ1],[PX1,PX1+0.04,PZ0,PZ1],[PX0,PX1,PZ0-0.04,PZ0]].forEach(a=>box(a[0],a[1],-0.07,0.02,a[2],a[3],L(0x3f4a3a)));   // perceelsgrens
+  plane(120,2.0,pxm,-0.068,PZ1+1.0,0,pav2,-Math.PI/2);plane(120,7.6,pxm,-0.068,PZ1+5.8,0,L(0x4b4d50),-Math.PI/2);               // berm en Straat
+  box(X1,X1+5.0,-0.066,-0.004,0.95,4.93,pav);                                                                                   // terras bij het tuinkantoor
+  (function(){const c=(r,h,y,m)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,40),m);k.position.set(12.45,y,-2.13);scene.add(k);};c(2.14,0.05,-0.04,pav2);c(1.80,0.052,-0.04,L(0xdcdad5));})();   // ronde verharding
+  // woning nr. 3 volgens grondplan, gevels en doorsnede van de verbouwing (2017). Planmaten in cm vanaf de hoek achteraan links, peilen in m.
+  // Muren zijn dozen (van binnen en van buiten zichtbaar), met uitgespaarde ramen en deuren. De woning heeft halve verdiepingen: zie de vloerpeilen per deel.
+  (function(){const B=(c,o)=>{const m=new THREE.MeshBasicMaterial(Object.assign({color:c},o||{}));NIGHT.push([m,'color',c]);return m;},E=(c,e,o)=>{const m=new THREE.MeshLambertMaterial(Object.assign({color:c,emissive:e},o||{}));NIGHT.push([m,'emissive',e]);return m;};   /* materialen die niet of maar deels op het licht reageren: apply() dimt ze mee in de nachtmodus */
+  const HX=-0.35,HZ=22.46,LV=0.20,wh=E(0xf6f5f2,0x282726),pb=L(0x8a8985),dk=L(0x2c2e31),gz=B(0x33424d),gr=L(0x9a9995),fl=L(0xb49a74),ft=L(0xa9a8a3),kb=L(0x3b3d41),cm=B(0xd3d0ca),cS=B(0xd3d0ca,{side:THREE.DoubleSide}),fc=L(0xa3a19c),ok=L(0xe2c193),okd=L(0xa8875a),cw=E(0xf2f1ee,0x1e1e1d),wt=L(0xfaf9f6),bk=L(0x1c1d1f),co=B(0xee7868),lw=B(0xf4f3ef);   /* cm en cS: plafonds, zonder schaduw zodat ze van onderaf licht blijven. wh, wS en cw lichten zelf wat op, zodat witte gevels en kasten ook in de schaduw wit blijven. pb: polybeton buiten */
+    const hg=B(0xa9cbdc,{transparent:true,opacity:0.22,depthWrite:false,side:THREE.DoubleSide});   // doorzichtig glas, zoals bij het tuinkantoor
+    const wS=E(0xf6f5f2,0x282726,{side:THREE.DoubleSide}),dS=new THREE.MeshLambertMaterial({color:0x2f3134,side:THREE.DoubleSide});
+    const hb=(xa,xb,ya,yb,l0,l1,m)=>box(HX+xa/100,HX+xb/100,l0+LV,l1+LV,HZ+ya/100,HZ+yb/100,m);
+    const ht=(xa,xb,ya,yb,l0,l1,m)=>{const k=hb(xa,xb,ya,yb,l0,l1,m);HTOP.push(k);return k;};                                    // dak of plafond: verdwijnt met de knop Woning zonder dak
+    const hc=(xa,xb,ya,yb)=>COL.push([HX+xa/100,HX+xb/100,HZ+ya/100,HZ+yb/100,1]);                                              // botsvlak voor de loopmodus
+    const hz=(r,a,b,ax)=>FLZ[ax?'unshift':'push']([HX+r[0]/100,HX+r[1]/100,HZ+r[2]/100,HZ+r[3]/100,a+LV,b+LV,ax||0]);           // loopvlak: vlak (ax 0) of helling langs x (1) of y (2)
+    const poly=(pts,m)=>{const v=[];for(let k=1;k<pts.length-1;k++)[pts[0],pts[k],pts[k+1]].forEach(q=>v.push(HX+q[0]/100,q[1]+LV,HZ+q[2]/100));
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();const k=new THREE.Mesh(g,m);scene.add(k);HTOP.push(k);};
+    const gable=(y,pr,m)=>poly(pr.map(q=>[q[0],q[1],y]),m);                                   // gevelvlak op een vaste diepte
+    // muur r=[xa,xb,ya,yb] tot peil top, met openingen ops=[[van,tot,dorpel,latei,soort]] langs de lange zijde. Soort: 'g' vast glas, 's' glazen deur of schuifraam, 'd' dichte deur, 'o' open doorgang. Alleen 'g' houdt de wandelaar tegen.
+    const W=(r,top,ops,bot)=>{const al=(r[1]-r[0])>=(r[3]-r[2]),s0=al?r[0]:r[2],s1=al?r[1]:r[3],c=al?(r[2]+r[3])/2:(r[0]+r[1])/2;if(bot===undefined)bot=-0.2;
+      const q=(a,b,t)=>al?[a,b,t?c-t:r[2],t?c+t:r[3]]:[t?c-t:r[0],t?c+t:r[1],a,b];
+      const sg=(a,b,l0,l1,m,t,col)=>{if(b-a<0.5||l1-l0<0.005)return;const k=q(a,b,t);hb(k[0],k[1],k[2],k[3],l0,l1,m);if(col)hc(k[0],k[1],k[2],k[3]);};
+      let p=s0;(ops||[]).forEach(o=>{sg(p,o[0],bot,top,wh,0,1);sg(o[0],o[1],bot,o[2],wh);sg(o[0],o[1],o[3],top,wh);
+        if(o[4]!=='o'){sg(o[0],o[1],o[2],o[3],o[4]==='d'?dk:hg,o[4]==='d'?2:1.2,o[4]==='g');sg(o[0],o[0]+5,o[2],o[3],dk,3);sg(o[1]-5,o[1],o[2],o[3],dk,3);sg(o[0],o[1],o[3]-0.05,o[3],dk,3);sg(o[0],o[1],o[2],o[2]+0.05,dk,3);}
+        if(o[4]!=='g'){const k=q(o[0],o[1],0);hz([k[0]-2,k[1]+2,k[2]-2,k[3]+2],o[2],o[2]);}
+        p=o[1];});sg(p,s1,bot,top,wh,0,1);};
+    const cut=(r,l0,l1,m,hs)=>{const xs=[r[0],r[1]],ys=[r[2],r[3]];hs.forEach(h=>{[h[0],h[1]].forEach(v=>{if(v>r[0]&&v<r[1])xs.push(v);});[h[2],h[3]].forEach(v=>{if(v>r[2]&&v<r[3])ys.push(v);});});xs.sort((a,b)=>a-b);ys.sort((a,b)=>a-b);
+      for(let i=0;i<xs.length-1;i++)for(let j=0;j<ys.length-1;j++){const cx=(xs[i]+xs[i+1])/2,cy=(ys[j]+ys[j+1])/2;if(xs[i+1]-xs[i]<0.5||ys[j+1]-ys[j]<0.5)continue;
+        if(!hs.some(h=>cx>h[0]&&cx<h[1]&&cy>h[2]&&cy<h[3]))ht(xs[i],xs[i+1],ys[j],ys[j+1],l0,l1,m);}};                        // dak- of plafondplaat met uitsparingen hs voor de lichtstraten
+    const SKY=h=>{ht(h[0],h[1],h[2],h[3],tA+0.10,tA+0.12,hg);[[h[0]-6,h[0],h[2]-6,h[3]+6],[h[1],h[1]+6,h[2]-6,h[3]+6],[h[0],h[1],h[2]-6,h[2]],[h[0],h[1],h[3],h[3]+6]].forEach(k=>ht(k[0],k[1],k[2],k[3],tA,tA+0.14,dk));};   // lichtstraat: glas in een opstand op het platte dak
+    const cyl=(x,y,rad,l0,l1,m)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,l1-l0,20),m);k.position.set(HX+x/100,(l0+l1)/2+LV,HZ+y/100);scene.add(k);return k;};
+    const S1=[905,965,105,284],S2=[641,882,404,485],S3=[370,520,71,221];                                                         // lichtstraten volgens het grondplan: 0,60 x 1,80 m, 0,80 x 2,40 m en 1,50 x 1,50 m boven het terras
+    const FL=(r,p,cl,m,hs)=>{hb(r[0],r[1],r[2],r[3],p-0.22,p,m||fl);hz(r,p,p);if(cl){if(hs)cut(r,cl,cl+0.04,cm,hs);else ht(r[0],r[1],r[2],r[3],cl,cl+0.04,cm);}};        // vloer op peil p, plafond op cl
+    const ST=(r,pa,pb,n,ax,m)=>{const lo=Math.min(pa,pb);for(let k=0;k<n;k++){const lv=pa+(pb-pa)*(pb>pa?k+1:k)/n,a=(ax===1?r[0]:r[2])+k*((ax===1?r[1]-r[0]:r[3]-r[2])/n),b=a+(ax===1?r[1]-r[0]:r[3]-r[2])/n;
+        if(ax===1)hb(a,b,r[2],r[3],lo-0.22,lv,m||gr);else hb(r[0],r[1],a,b,lo-0.22,lv,m||gr);}hz(r,pa,pb,ax);};                         // trap met n optreden, van peil pa (lage coordinaat) naar pb
+    const tA=3.25,tB=2.85,t0=2.55,t1=3.62,t2=4.10,tE=4.05,tG=4.46,tI=3.05,t4=3.60,tZ=2.37;                                       // bovenkant van de muren per bouwdeel
+    const pit=-0.55,qM=L(0xdcd9d1),qT=L(0x2f5560),qW=L(0xcfc8ba),qL=L(0x30241f),qK=L(0x9c6a3c),qS=L(0xb4b7ba),qG=L(0x1f3d35),qB=L(0xd8b98c),qJ=L(0xcdbb9d);   // zitput 55 cm onder peil 0 (van foto's geschat), en materialen: marmer, petrolblauw, behang, leder, teak, inox, groen fluweel, beuk, jaloezie
+    // 1. overdekt terras (peil -5) in polybeton: plat dak op 3,25 m, aluminium kolommen, open naar de tuin, glazen wanden naar keuken en leefruimte
+    cut([0,609,0,325],2.35,tA,wh,[S3]);cut([-3,612,-3,328],tA,3.31,dk,[S3]);SKY(S3);hb(0,15,0,15,-0.2,2.35,dk);hc(0,15,0,15);hb(215,248,0,20,-0.2,2.35,dk);hc(215,248,0,20);[[0,609,0,325],[0,1400,-100,0],[1266,1400,0,503],[1197,1266,412,503]].forEach(r=>{hb(r[0],r[1],r[2],r[3],-0.27,-0.05,pb);hz(r,-0.05,-0.05);});   /* polybeton volgens opgave van de eigenaar: onder het terras, 1 m voorbij de achtergevel en langs de keuken tot de zijdeur, oostrand op de oostgevellijn van de woning */
+    cut([0,609,0,325],2.34,2.36,cm,[S3]);
+    // 2. uitbreiding: keuken, doorgang en bureau (bureauvloer op peil -55). Ramen 553/235, 325/235, 609/235, 103/235 en deuren 90/235 en 76/220 volgens het grondplan
+    W([1161,1266,0,33],tA);W([1233,1266,33,412],tA);W([1164,1233,379,412],tA);W([1183,1197,412,501],tA,[[415,498,0,2.35,'s']]);
+    W([613,1161,0,20],tA,[[616,1060,0,2.30,'g'],[1060,1158,0,2.30,'s']]);W([609,625,0,325],tA,[[20,170,0,2.30,'g'],[170,320,0,2.30,'s']]);
+    W([10,609,325,340],tA,[[36,219,0,2.30,'g'],[244,430,0,2.30,'s'],[430,606,0,2.30,'g']],-0.8);W([219,244,340,358],tA,0,-0.8);W([0,10,325,335],tA,0,-0.8);
+    W([0,10,335,428],tB,[[337,426,0,2.30,'g']],-0.8);W([0,33,428,789],tB,0,-0.8);W([33,224,756,789],tB,[[34,110,-0.20,2.00,'d']],-0.8);W([223,238,358,513],tA,[[368,458,0,2.30,'s']],-0.8);
+    cut([609,1266,0,412],t0,tA,wh,[S1,S2]);cut([609,1197,412,503],t0,tA,wh,[S2]);ht(223,609,325,503,t0,tA,wh);cut([606,1269,-3,415],tA,3.31,dk,[S1,S2]);cut([220,1200,322,506],tA,3.31,dk,[S2]);SKY(S1);SKY(S2);ht(0,223,340,790,t0,tB,wh);ht(-3,223,337,793,tB,2.91,dk);
+    FL([625,1233,20,379],0,t0-0.01,fc,[S1]);FL([625,1197,379,503],0,t0-0.01,fc,[S2]);FL([761,933,503,543],0,t0-0.01,fc);FL([223,740,340,500],0,t0-0.01,fc,[S2]);FL([10,223,340,756],-0.55,t0-0.01);ST([185,223,368,458],-0.55,0,3,1);
+    // keuken volgens het grondplan (plaats en maten) en een foto van de eigenaar (afwerking): eiken fronten, wit werkblad, witte kolomkasten, gepolierde betonvloer
+    hb(970,1058,112,398,0,0.10,kb);hb(966,1062,109,401,0.10,0.88,ok);hb(964,1064,105,109,0,0.92,wt);hb(964,1064,401,405,0,0.92,wt);hb(964,1064,105,405,0.88,0.92,wt);hc(964,1064,105,405);   // eiland 100 x 300 cm met witte zijwangen
+    [165,225,285,345].forEach(y=>{hb(965.6,966,y-0.3,y+0.3,0.12,0.86,okd);hb(1062,1062.4,y-0.3,y+0.3,0.12,0.86,okd);});[0.36,0.62].forEach(h=>hb(965.6,966,165,225,h-0.003,h+0.003,okd));   // voegen tussen de fronten, een ladeblok
+    hb(1016,1057,247,320,0.92,0.925,L(0x2a2b2d));hb(1005,1009,281,285,0.92,1.22,bk);hb(1005,1022,281,285,1.19,1.22,bk);                                // spoelbak en kraan in het eiland
+    hb(1168,1233,33,147,0,2.24,cw);hb(1168,1233,33,147,2.24,2.53,wh);hb(1167.7,1168,86.7,87.3,0.02,2.24,L(0xb8b7b3));hb(1167,1168,91,143,0.86,1.30,bk);hb(1167,1168,91,143,1.31,1.75,bk);   // kolomkasten: koelkast, en twee ovens boven elkaar
+    hb(1173,1233,147,379,0,0.10,kb);hb(1168,1233,147,379,0.10,0.88,cw);hb(1166,1233,147,379,0.88,0.92,wt);hb(1172,1222,266,320,0.92,0.925,bk);hc(1164,1233,33,379);   // onderkasten met werkblad en kookplaat
+    hb(1198,1233,147,379,1.89,2.24,ok);hb(1197.6,1198,150,219,1.92,2.21,okd);hb(1197.6,1198,333,376,1.92,2.21,okd);hb(1231,1233,147,379,2.24,2.53,co);   // bovenkasten in eik met open vakken aan de uiteinden, daarboven de koraalrode strook
+    [155,255,355].forEach(y=>{cyl(1014,y,0.045,2.43,2.54,bk);cyl(1014,y,0.034,2.427,2.431,B(0xffe2b0));});                                              // drie zwarte opbouwspots boven het eiland
+    hb(759,853,123,376,0.68,0.755,L(0xc9a898));[[764,128],[842,128],[764,365],[842,365]].forEach(q=>hb(q[0],q[0]+6,q[1],q[1]+6,0,0.68,ok));              // eettafel 90 x 250 cm met tafelkleed
+    const chair=(cx,cy,d)=>{hb(cx-23,cx+23,cy-23,cy+23,0.41,0.45,ok);[[-20,-20],[17,-20],[-20,17],[17,17]].forEach(q=>hb(cx+q[0],cx+q[0]+3,cy+q[1],cy+q[1]+3,0,0.41,ok));
+      const bx=d>0?cx-23:cx+20;hb(bx,bx+3,cy-23,cy+23,0.66,0.78,ok);hb(bx,bx+3,cy-20,cy-17,0.45,0.66,ok);hb(bx,bx+3,cy+17,cy+20,0.45,0.66,ok);};   // eiken stoel, d = +1 kijkt naar +x
+    [165,250,335].forEach(y=>{chair(740,y,1);chair(872,y,-1);});
+    hb(803,809,180,320,1.47,1.53,lw);hb(801,811,222,278,2.50,2.54,lw);[192,308].forEach(y=>hb(805.8,806.2,y-0.2,y+0.2,1.53,2.50,gr));                   // hanglamp boven de tafel
+    hb(885,933,504,543,0,2.53,cw);hb(761,885,504,543,0,0.93,cw);hb(761,885,504,543,1.56,2.53,cw);hb(761,772,504,543,0.93,1.56,cw);hb(740,761,500,513,-0.2,t0,wh);hc(740,933,500,543);   // witte kastenwand tegen de oude achtergevel (40 cm diep volgens het grondplan, indeling van een foto)
+    hb(772,885,538,543,0.93,1.56,B(0xe2b77e));hb(772,885,506,538,0.93,0.95,ok);hb(772,885,506,538,1.54,1.56,ok);hb(772,885,512,538,1.235,1.255,ok);hb(772,774,506,538,0.95,1.54,ok);hb(883,885,506,538,0.95,1.54,ok);   // verlichte nis in eik met een legplank
+    [[827.7,1.56,2.53],[827.7,0,0.93],[884.7,0,2.53]].forEach(q=>hb(q[0],q[0]+0.6,503.6,504,q[1]+0.02,q[2],L(0xb8b7b3)));hb(982,1059,508,512,0,2.05,cw);hb(1049,1053,507,508,1.02,1.05,bk);   // voegen tussen de kastdeuren, en de witte deur naar de berging
+    // 3. bestaand deel achteraan rechts: badkamer en berging (op het plan "slaapkamer", peil 0 is een aanname), plat afgedekt
+    W([740,761,513,643],t4);W([1164,1197,501,672],t4);W([933,1164,503,518],t4,[[982,1059,0,2.05,'o']]);W([761,933,543,553],t4);W([933,944,518,771],t0);
+    ht(740,1200,500,646,3.40,t4,wh);ht(737,1203,497,649,t4,3.74,dk);hb(740,933,500,515,t0,t4,wh);
+    FL([761,933,553,770],0,t0,ft);FL([944,1164,518,662],0,t0);FL([944,1062,662,800],0,t0);hb(973,1062,800,922,-0.30,-0.19,dk);hc(973,1062,800,922);   // trap naar de kelder: niet gemodelleerd
+    // 4. westelijke helft: leefruimte en zithoek onder een asymmetrisch zadeldak, nok op 4,46 m. Het zadeldak begint aan de oude achtergevel (y = 500)
+    W([223,238,513,942],3.30,0,-0.8);W([0,223,913,942],tZ,0,-0.8);W([0,28,942,1360],tZ,0,-0.8);W([5,15,1360,1410],tZ,[[1362,1402,0,1.78,'g']],-0.8);W([15,325,1400,1410],tZ,[[28,322,0,1.85,'g']],-0.8);
+    W([458,497,922,942],t0);W([458,478,1137,1411],t0,0,-0.8);W([478,497,1130,1147],t0);W([497,740,1137,1147],t0,[[651,728,0,2.05,'o']]);hb(478,507,1147,1202,-0.2,t0,wh);hc(478,507,1147,1202);W([325,458,1391,1411],tI,0,-0.8);
+    FL([223,740,500,565],0,t0,fc);FL([223,740,565,942],0,t0,qM);FL([497,740,942,1137],0,t0,qM);FL([458,497,1112,1137],0,0,qM);FL([478,740,1147,1371],0,t0);   // leefruimte: beton tot voorbij de oude achtergevel (de opgevulde convectorput), daarna de behouden marmeren vloer
+    FL([15,458,942,1400],pit,0,qM);ht(15,458,942,1400,2.0,2.04,cm);ST([413,497,942,1112],pit,0,3,1,qM);hb(238,458,932,942,-0.8,-0.22,wt);hb(458,497,1112,1137,-0.8,-0.22,wt);   // zitput 55 cm lager met drie treden, plafond 2,55 m boven de putvloer
+    ht(238,458,928,942,2.0,t0,wh);ht(458,497,942,1137,2.0,t0,wh);ht(238,740,492,512,2.40,t0,wh);                                   // balken boven de rand van de zitput, en de bestaande balk (h = 2,40 m volgens het grondplan) op de lijn van de oude achtergevel
+    poly([[210,3.27,500],[490,4.46,500],[490,4.46,913],[210,3.27,913]],dS);poly([[0,2.37,913],[490,4.46,913],[490,4.46,1419],[0,2.37,1419]],dS);
+    poly([[490,4.46,500],[717,3.05,500],[717,3.05,1419],[490,4.46,1419]],dS);
+    gable(1410,[[0,2.37],[325,2.37],[325,3.05],[612,3.05],[612,3.70],[490,4.46]],wS);gable(1385,[[612,3.05],[717,3.05],[612,3.70]],wS);
+    gable(500,[[223,2.55],[717,2.55],[717,3.05],[490,4.46],[223,3.32]],wS);gable(913,[[0,2.37],[210,2.37],[210,3.27]],wS);ht(440,508,1143,1197,3.5,5.0,wh);
+    // leefruimte en zitput volgens foto's van de eigenaar (december 2026): afwerking, vaste elementen en meubels. Plaatsen en maten van de meubels zijn van de foto's geschat
+    hb(238,238.8,460,942,0,t0-0.02,qW);hb(28,28.8,942,1360,pit,2.0,qT);hb(33,33.8,428,756,pit,t0-0.02,qT);                          // behang op de tv-wand, petrolblauwe wand in de zitput en in het bureau
+    [250,318,386,452].forEach(x=>hb(x-2,x+2,936,940,0,0.95,qS));hb(240,458,936,940,0.93,0.97,qS);[0.35,0.64].forEach(h=>hb(240,458,937,939,h-0.012,h+0.012,qS));hc(238,458,935,942);   // inox leuning tussen leefruimte en zitput
+    hb(238.8,243,643,788,0.95,1.77,bk);hb(240,290,595,840,0.06,0.50,qK);hb(244,286,599,836,0,0.06,okd);hb(290,290.5,680,755,0.12,0.44,L(0x3a2a1c));   // tv aan de wand en teakhouten tv-meubel
+    cyl(275,555,0.012,0,1.15,ok);cyl(275,555,0.22,1.15,1.50,lw);hb(300,560,590,870,0,0.012,L(0xcfcabd));                              // staanlamp en tapijt
+    hb(510,598,585,905,0.14,0.43,qL);hb(598,622,585,905,0.14,0.80,qL);hb(510,622,563,585,0.14,0.58,qL);hb(440,510,795,905,0.14,0.43,qL);   // lederen hoekzetel met de rug naar de gang, ligdeel aan de kant van de zitput
+    cyl(395,735,0.40,0.36,0.39,bk);[[-25,-15],[25,-15],[0,28]].forEach(q=>cyl(395+q[0],735+q[1],0.012,0,0.36,bk));cyl(430,655,0.24,0.49,0.51,L(0xc6d3d6));cyl(430,655,0.012,0,0.49,L(0xc6d3d6));   // twee ronde salontafels
+    HTOP.push(cyl(470,720,0.30,2.45,2.54,L(0x6f6a62)),cyl(470,720,0.26,2.445,2.45,B(0xfff0cf)),cyl(200,1150,0.25,1.93,2.0,lw));                  // plafondlamp in de leefruimte en in de zitput
+    hb(738.5,740,585,655,0.95,1.95,bk);hb(738,738.5,589,651,0.99,1.91,B(0xe8862e));hb(734,740,705,765,0.30,2.10,cw);                  // ingelijste affiche en witte paneelradiator op de wand naar de gang
+    hb(651,728,1139,1143,0,2.05,cw);hb(659,663,1138,1139,1.02,1.05,bk);hb(515,640,1097,1137,0.10,0.88,L(0x8c7a66));hb(513,642,1095,1137,0.88,0.91,ok);   // witte deur naar de inkomhal en lage kast ernaast
+    hb(403,458,1130,1270,pit+0.45,2.0,qM);hb(407,458,1134,1266,pit,pit+0.39,qM);hb(392,458,1112,1391,pit+0.39,pit+0.45,bk);hb(330,392,1333,1391,pit+0.39,pit+0.45,bk);hc(392,458,1112,1391);hc(330,392,1333,1391);   // haard: marmeren schouw op een zwarte plaat die als bank doorloopt tot onder het raam
+    hb(398,458,1270,1391,pit,pit+0.39,qB);hb(334,398,1337,1391,pit,pit+0.39,qB);hb(402,403,1150,1250,pit+0.47,pit+1.17,bk);hb(401.7,402,1158,1242,pit+0.54,pit+1.10,L(0x0b0b0c));hb(418,444,1129.5,1130,pit+1.22,pit+1.28,bk);   // laden onder de bank, haardopening en rooster in de zijkant
+    const bkc=[0x8a3b2e,0x2f4f6b,0xd9c9a3,0x3d6b4f,0xc9972e,0x4a4a52,0xb8b2a8].map(c=>L(c));
+    [0.92,1.27,1.60,1.93].forEach((h,i)=>{hb(428,458,1270,1391,pit+h,pit+h+0.03,ok);for(let k=0,y=1273;y<1380;k++){const w=5+((k*7+i*5)%5);hb(437+((k+i)%3),457,y,y+w,pit+h+0.03,pit+h+0.22+((k*3+i)%4)*0.02,bkc[(k*5+i*3)%7]);y+=w+0.4;}});   // boekenplanken naast de haard
+    for(let h=0.05;h<1.84;h+=0.06)hb(30,320,1393,1397,h,h+0.006,qJ);hb(28,322,1391,1399,1.86,1.97,qJ);hb(60,300,1388,1399,pit+0.12,pit+0.56,cw);   // houten jaloezie voor het voorraam, radiator eronder
+    hb(50,125,1280,1355,pit+0.18,pit+0.42,qG);hb(42,62,1276,1359,pit+0.42,pit+1.02,qG);hb(62,118,1276,1288,pit+0.42,pit+0.62,qG);hb(62,118,1347,1359,pit+0.42,pit+0.62,qG);hb(150,205,1292,1343,pit+0.14,pit+0.40,qG);   // oorfauteuil met voetbank
+    cyl(150,1368,0.22,pit+0.49,pit+0.52,ok);cyl(150,1368,0.03,pit,pit+0.49,ok);cyl(90,1375,0.012,pit,pit+1.15,qS);hb(80,100,1365,1385,pit,pit+0.08,wt);   // bijzettafel, en voet en staander van de booglamp
+    (()=>{const a=new THREE.Mesh(new THREE.TorusGeometry(0.80,0.012,8,36,Math.PI),qS);a.rotation.y=Math.PI/2;a.position.set(HX+0.90,pit+1.15+LV,HZ+12.95);scene.add(a);
+      const k=new THREE.Mesh(new THREE.SphereGeometry(0.17,20,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:0xb4b7ba,side:THREE.DoubleSide}));k.position.set(HX+0.90,pit+0.98+LV,HZ+12.15);scene.add(k);})();   // boog en kap van de booglamp
+    hb(30,78,1040,1250,pit+0.08,pit+0.80,qK);hb(34,74,1044,1246,pit,pit+0.08,okd);hb(29,30.5,975,1050,pit+1.15,pit+2.15,bk);hb(30.5,31,980,1045,pit+1.20,pit+2.10,L(0x8d8f86));   // teakhouten dressoir en ingelijste affiche tegen de petrolblauwe wand
+    hb(175,400,1045,1250,pit,pit+0.012,L(0xc9a35c));hb(175,400,1250,1320,pit,pit+0.012,L(0x1d2433));hb(300,420,952,1022,pit+0.70,pit+0.74,wt);[[303,955],[413,955],[303,1015],[413,1015]].forEach(q=>hb(q[0],q[0]+4,q[1],q[1]+4,pit,pit+0.70,wt));   // tapijt en witte tafel in de zitput
+    [[330,1052],[392,1052]].forEach(q=>{hb(q[0]-21,q[0]+21,q[1]-21,q[1]+21,pit+0.40,pit+0.44,wt);hb(q[0]-21,q[0]+21,q[1]+18,q[1]+21,pit+0.44,pit+0.80,wt);[[-17,-17],[14,-17],[-17,14],[14,14]].forEach(d=>hb(q[0]+d[0],q[0]+d[0]+3,q[1]+d[1],q[1]+d[1]+3,pit,pit+0.40,ok));});   // twee witte kuipstoelen
+    // 5. inkomblok met plat dak op 3,05 m: inkomhal, wc, voordeur met zijlicht en bordes
+    W([325,354,1411,1524],tI);W([354,584,1495,1524],tI);W([469,478,1411,1495],t0,[[1416,1490,0,2.05,'o']]);W([563,613,1351,1371],tI);W([584,613,1371,1524],tI);
+    W([613,731,1371,1385],tI,[[618,640,0,2.05,'g'],[648,725,0,2.05,'d']]);ht(325,612,1411,1523,t0,tI,wh);ht(322,615,1408,1526,tI,3.11,dk);ht(613,740,1385,1419,2.85,tI,wh);
+    FL([478,584,1371,1495],0,t0-0.01);FL([354,469,1411,1495],0,t0-0.01,ft);hb(612,732,1385,1600,-0.84,0,gr);hz([613,731,1385,1600],0,0);
+    // 6. oostelijke helft op halve verdiepingen: gang op peil 0, slaapkamers op +115 boven de kelder, badkamer en slaapkamer op +167 boven de garage
+    W([740,761,643,790],tE);W([740,745,790,985],t0,[[795,888,0,2.30,'g'],[893,981,0,2.30,'s']]);hb(740,761,790,985,t0,tE,wh);W([740,761,985,1351],tE);W([731,761,1351,1413],tE);W([731,761,1413,1603],tG);
+    W([761,973,770,790],t0,[[773,845,0,2.05,'o']]);W([963,973,790,942],t0);W([1062,1164,662,672],t1);W([1062,1083,672,942],t1);W([863,1062,930,942],t1);
+    W([1083,1204,932,942],t1);W([1194,1204,942,1139],t1,[[947,1026,1.15,3.20,'o'],[1045,1124,1.15,3.20,'o']]);W([1204,1371,1030,1041],t1);
+    W([761,1101,1027,1048],t2);W([949,960,1048,1263],t2,[[1100,1177,1.67,3.72,'o']]);W([1062,1194,1129,1139],t1);W([1062,1083,1139,1437],t2);
+    W([761,1062,1253,1263],t2,[[977,1054,1.67,3.72,'o']]);W([1083,1121,1427,1437],t2);W([1121,1161,1414,1441],tE);hb(740,1178,643,672,t0,tE,wh);
+    W([1178,1400,643,672],tE,[[1280,1366,1.97,3.35,'g']]);W([1371,1400,672,1414],tE,[[677,814,1.97,3.35,'g'],[1209,1385,1.97,3.35,'g']]);W([1083,1371,1385,1414],tE,[[1342,1371,1.97,3.35,'g']]);
+    ST([875,990,942,1027],0,1.15,7,1,qM);ht(875,990,942,1027,t1,t1+0.04,cm);ST([1062,1101,1048,1129],1.67,1.15,3,1);ht(1062,1101,1048,1129,t2,t2+0.04,cm);
+    FL([743,963,790,942],0,t0,qM);FL([743,875,942,1027],0,t0,qM);FL([990,1194,942,1027],1.15,t1);FL([1101,1194,1027,1129],1.15,t1);FL([960,1062,1048,1253],1.67,t2);FL([761,949,1048,1253],1.67,t2,ft);
+    FL([1083,1371,672,932],1.15,t1);FL([1204,1371,932,1030],1.15,t1);FL([1204,1371,1041,1385],1.15,t1);FL([1083,1204,1139,1385],1.15,t1);FL([761,1062,1263,1437],1.67,t2);FL([761,1121,1437,1672],1.67,t2);
+    poly([[717,4.05,643],[1100,5.40,643],[1100,5.40,1012],[717,4.05,1012]],dS);poly([[1100,4.90,643],[1400,4.05,643],[1400,4.05,1012],[1100,4.90,1012]],dS);
+    poly([[1100,4.90,643],[1100,5.40,643],[1100,5.40,1012],[1100,4.90,1012]],dS);gable(643,[[717,4.05],[1400,4.05],[1100,4.90],[1100,5.40]],wS);
+    poly([[717,4.36,1012],[1100,5.98,1012],[1100,5.98,1413],[717,4.36,1413]],dS);poly([[1100,5.30,1012],[1400,4.05,1012],[1400,4.05,1413],[1100,5.30,1413]],dS);
+    poly([[1100,5.30,1012],[1100,5.98,1012],[1100,5.98,1690],[1100,5.30,1690]],dS);gable(1012,[[717,4.05],[1400,4.05],[1100,5.30],[1100,5.98],[717,4.36]],wS);gable(1413,[[717,4.36],[1100,5.98],[1100,5.30],[1400,4.05],[717,4.05]],wS);
+    poly([[717,4.05,1012],[717,4.36,1012],[717,4.36,1413],[717,4.05,1413]],wS);
+    // 7. uitspringende kamer boven de garage (garage en kelder zijn gesloten volumes, niet ingericht)
+    W([731,761,1603,1691],tG,[[1603,1647,1.65,3.90,'g']]);W([761,833,1662,1691],tG,[[790,833,1.60,3.90,'g']]);W([833,1150,1672,1701],tG,0,1.28);W([1121,1150,1414,1701],tG,[[1461,1538,2.32,3.85,'g']]);
+    hb(833,1121,1662,1691,-0.2,1.28,wh);hc(761,1150,1662,1691);hb(790,1027,1691,1694,-0.70,1.22,dk);
+    poly([[732,4.42,1413],[1100,5.98,1413],[1100,5.98,1690],[732,4.42,1690]],dS);poly([[1100,5.30,1413],[1150,5.09,1413],[1150,5.09,1690],[1100,5.30,1690]],dS);
+    gable(1690,[[732,4.46],[1150,4.46],[1150,5.09],[1100,5.30],[1100,5.98],[732,4.42]],dS);poly([[1150,4.46,1413],[1150,5.09,1413],[1150,5.09,1690],[1150,4.46,1690]],dS);poly([[732,4.42,1413],[732,4.46,1413],[732,4.46,1690],[732,4.42,1690]],dS);
+    ht(1080,1166,1387,1443,4.5,6.5,wh);
+    // kelderramen en kelderdeur: donker, want de kelder is niet gemodelleerd
+    hb(1400,1403,1213,1395,0.55,0.82,gz);hb(1400,1403,700,838,0.55,0.82,gz);hb(1150,1153,1465,1538,0.88,1.22,gz);hb(1150,1153,1580,1655,0.88,1.22,gz);hb(1345,1385,1414,1417,0.55,0.80,gz);hb(1290,1365,640,643,-0.15,0.85,dk);})();
+  box(7.19,10.36,-0.066,-0.004,39.46,PZ1+2,pav2);box(10.36,15.60,-0.066,-0.004,42.5,51.0,pav2);                                 // oprit en verharding vooraan
+  box(-18.0,-6.28,0,3.2,22.46,39.35,L(0xbdbbb6));box(20.9,34.4,0,3.2,26.9,39.35,L(0xbdbbb6));                                   // buurwoningen nr. 1 en nr. 5, alleen als volume
+  const tree=(x,z,h,r)=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.16,h,10),L(0x5a4636));t.position.set(x,h/2,z);scene.add(t);
+    const c=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),L(0x4f6b46));c.position.set(x,h+r*0.6,z);c.scale.y=0.85;scene.add(c);COL.push([x-0.14,x+0.14,z-0.14,z+0.14,1]);};
+  tree(10.25,-5.5,2.4,1.9);tree(14.4,8.4,2.6,2.1);tree(15.5,10.4,2.0,1.4);tree(-0.05,-7.3,2.8,2.3);tree(-2.1,11.1,2.2,1.7);tree(-0.46,14.7,3.0,2.6);
+  // hagen volgens opgave van de eigenaar (staan niet op de plannen): conifeer van ongeveer 3,5 m op beide zijgrenzen, van de voorgevellijn van de woning (z = 39,36) tot de voorkant van het tuinkantoor (z = Z1), en laurier van ongeveer 3 m op de achtergrens. De dikte van 1 m is een aanname.
+  (function(){const HG=0.5,ZV=39.36,cf=L(0x2f4a37),lr=L(0x47692f);
+    [PX0,PX1].forEach(x=>box(x-HG,x+HG,-0.07,3.5,Z1,ZV,cf));                                                                    // conifeerhagen links en rechts
+    box(PX0-HG,PX1+HG,-0.07,3.0,PZ0-HG,PZ0+HG,lr);                                                                              // laurierhaag achteraan
+    COL.push([PX0-HG,PX0+HG,Z1,ZV,1],[PX1-HG,PX1+HG,Z1,ZV,1],[PX0-HG,PX1+HG,PZ0-HG,PZ0+HG,1],[-18.0,-6.28,22.46,39.35,1],[20.9,34.4,26.9,39.35,1],[1.32,2.17,Z0-0.48,Z0-0.12,1]);})();   // hagen, buurwoningen en buitenunit botsen in de loopmodus
+  skyMat=new THREE.MeshBasicMaterial({color:0xbdd7e7,side:THREE.BackSide});const sky=new THREE.Mesh(new THREE.SphereGeometry(400,24,12),skyMat);sky.userData.sky=true;scene.add(sky);})();   /* lucht */                                                                      // gras
+const gExt=collect(nExt);
+// projector
+const nPjA=scene.children.length;
+box(4.02,4.38,2.14,2.27,cz-0.2,cz+0.2,white);box(4.17,4.23,2.27,H,cz-0.03,cz+0.03,white);
+const lens=new THREE.Mesh(new THREE.CircleGeometry(0.045,24),dark);lens.rotation.y=-Math.PI/2;lens.position.set(4.018,2.20,cz);scene.add(lens);
+const PJ=new THREE.Vector3(4.02,2.20,cz);const gPjA=collect(nPjA);
+// luisteraar
+const head=new THREE.Mesh(new THREE.SphereGeometry(0.1,20,16),L(0xe8b98f));head.position.copy(EAR);scene.add(head);
+const torso=box(2.98,3.22,0.42,0.86,EAR.z-0.19,EAR.z+0.19,L(0x3f6f8f));
+
+// projectiebundel en luisterlijnen
+function mkBeam(P,x,y0,y1,z0,z1){const beam=new THREE.Group();scene.add(beam);beam.visible=false;
+  const c=[[x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0]];const pts=[];
+  c.forEach((p,i)=>{pts.push(P.x,P.y,P.z,p[0],p[1],p[2]);const q=c[(i+1)%4];pts.push(p[0],p[1],p[2],q[0],q[1],q[2]);});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  beam.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x9fd0ff})));
+  const v=[];c.forEach((p,i)=>{const q=c[(i+1)%4];v.push(P.x,P.y,P.z,p[0],p[1],p[2],q[0],q[1],q[2]);});
+  const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+  beam.add(new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0x9fd0ff,transparent:true,opacity:0.10,side:THREE.DoubleSide,depthWrite:false})));return beam;}
+const beamA=mkBeam(PJ,SCR.x,sy0,sy1,sz0,sz1), beamB=mkBeam(PJB,UST.x+0.004,UST.y0,UST.y1,UST.z0,UST.z1);
+const rays=new THREE.Group();scene.add(rays);rays.visible=false;
+spk.forEach(s=>{const g=new THREE.BufferGeometry().setFromPoints([EAR,s.pos]);
+  s.ray=new THREE.Line(g,new THREE.LineBasicMaterial({color:s.kind==='c'?0x8fc6ff:0xffc470}));rays.add(s.ray);});
+
+// labels
+const lbRoot=document.getElementById('labels');const lbs=[];
+function label(text,pos,cls){const e=document.createElement('div');e.className='lb '+cls;e.textContent=text;e.style.display='none';lbRoot.appendChild(e);const l={e,pos,hide:false,cat:(cls==='s'||cls==='c')?'S':'O'};lbs.push(l);return l;}
+spk.forEach(s=>{label(s.code,s.pos.clone().add(new THREE.Vector3(0,s.kind==='c'?-0.12:0.26,0)),s.kind).v=s.v;});
+label('Doek '+Math.round(SCR.w*100)+' cm',new THREE.Vector3(SCR.x,sy1+0.2,cz),'o').v='A';
+const lbUst=label('UST-scherm 100 inch',new THREE.Vector3(UST.x,UST.y1+0.08,cz),'o');lbUst.v='B';
+label('UST-projector',new THREE.Vector3(0.4,0.82,cz),'o').v='B';label('Meubel 245 × 60',new THREE.Vector3(0.3,0.7,cz+0.85),'o').v='B';
+const lbSeat=label('Zitpositie',new THREE.Vector3(EAR.x,1.3,EAR.z),'o');
+const lbNook=label('Zithoek',new THREE.Vector3(1.75,1.15,2.75),'o');const lbWall=label('Zetels langs de muur',new THREE.Vector3(1.78,1.15,3.1),'o');
+label('Tv-meubel',new THREE.Vector3(0.3,0.6,cz+0.7),'o').v='A';
+const lbStor=[label('Boekenkast',new THREE.Vector3(2.12,2.12,0.15),'o'),label('Wandplanken',new THREE.Vector3(4.25,1.95,0.1),'o'),label('Plank',new THREE.Vector3(W-0.1,2.05,2.75),'o')];
+label('Werkplek 240 × 80',new THREE.Vector3(3.7,0.95,0.4),'o');
+label('Koffiehoek',new THREE.Vector3(W-0.3,1.4,3.0),'o');
+label('Inkomdeur',new THREE.Vector3(W,2.15,1.76),'o');
+label('Raam',new THREE.Vector3(3.94,2.15,D),'o');
+label('Binnendeur',new THREE.Vector3(1.15,1.9,0),'o');
+[['Berging 2,36 × 2,10 m',BW/2,0.25,-1.13],['Zekeringkast',0.33,1.92,BZ1],['Schappen 40 cm',0.2,2.2,-1.6],['Schappen 40 cm',1.3,1.85,BZ0+0.2],['Service loop',2.02,0.72,BZ1-0.12],['Binnenunit warmtepomp',1.75,2.2,BZ0+0.25],['Serverkast 60 × 60 × 180',2.02,1.92,BZ1-0.60],['Access Hub',1.91,2.24,BZ1],['Water (afgesloten)',0,0.75,-1.1],['Muurrooster',BW,2.25,-1.15]].forEach(a=>label(a[0],new THREE.Vector3(a[1],a[2],a[3]),'o'));
+label('Projector',new THREE.Vector3(4.2,2.02,cz),'o').v='A';
+label('Plafondlamp werkblad',new THREE.Vector3(4.25,2.26,0.45),'o').cat='V';label('Plafondlamp',new THREE.Vector3(W/2,2.24,cz),'o').cat='V';label('Ledstrook',new THREE.Vector3(2.0,2.3,D-0.18),'o').cat='V';label('Access point',new THREE.Vector3(4.80,2.28,cz),'o');
+label('Tuinberging 3,00 × 2,10 m',new THREE.Vector3(3.95,0.25,TM),'o');label('Achterkant SR',new THREE.Vector3(2.72,1.68,BZ1-0.1),'o');
+const lbExt=[['Camera',W+0.4,2.9,BZ0-0.1],['Camera',5.55,2.9,BZ0-0.4],['Camera',-0.1,2.9,D+0.4],['Camera',-0.4,2.9,D+0.1],['Deurpaneel',W+0.4,1.68,2.55],['Inkomdeur',W+0.4,2.5,1.77],['Deur tuinberging',W+0.4,2.5,-0.73],['Buitenunit warmtepomp',1.745,0.95,BZ0-0.65],['Buitenkraan',5.0,0.82,BZ0-0.45],['Raam',3.94,2.5,D+0.4],['Woning nr. 3',9.5,7.4,33],['Keuken (uitbreiding)',9.0,4.0,24.4],['Overdekt terras',2.7,4.0,24.0],['Garage',9.1,1.0,39.7],['Leefruimte',4.45,1.4,30.5],['Zitput (55 cm lager)',2.05,0.9,34.2],['Bureau (55 cm lager)',0.93,0.9,28.0],['Inkomhal',5.75,1.4,35.0],['Badkamer',8.1,1.4,29.1],['Berging',10.15,1.4,28.3],['Slaapkamer (+115 cm)',11.9,2.6,30.5],['Slaapkamer (+115 cm)',11.9,2.6,35.1],['Badkamer (+167 cm)',8.2,3.1,34.0],['Slaapkamer (+167 cm)',9.05,3.1,37.1],['Buur nr. 1',-12,4.0,31],['Buur nr. 5',27.5,4.0,33],['Terras',8.3,0.5,2.9],['Straat',6.6,0.6,59],['Oprit',8.7,0.5,46],['Conifeerhaag ± 3,5 m',-3.35,4.1,17],['Conifeerhaag ± 3,5 m',16.65,4.1,17],['Laurierhaag ± 3 m',6.65,3.6,-9.85]].map(a=>{const l=label(a[0],new THREE.Vector3(a[1],a[2],a[3]),'o');l.ext=true;return l;});
+
+// tabel met berekende hoeken
+const cm=v=>Math.round(v*100)+' cm';
+const tb=document.querySelector('#tbl tbody');
+const f2=v=>v.toFixed(2).replace('.',',');
+function renderInfo(){tb.innerHTML='';
+  spk.filter(s=>!s.v||s.v===variant).forEach(s=>{const d=s.pos.clone().sub(EAR);const hor=Math.hypot(d.x,d.z);
+    const az=Math.round(Math.abs(Math.atan2(d.z,-d.x)*180/Math.PI));const el=Math.round(Math.atan2(d.y,hor)*180/Math.PI);
+    let p='', h='';
+    if(s.sub){p='op de vloer';h='–';}
+    else if(s.ref==='C'){p=cm(s.a)+' van doekwand, '+cm(Math.min(s.z,D-s.z))+' van zijmuur';h='plafond';}
+    else{p=cm(s.a);h=cm(s.y);}
+    const tr=document.createElement('tr');
+    [s.code,s.where,p,h,s.sub?'–':az+'°',s.sub?'–':el+'°',f2(d.length())+' m'].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.appendChild(td);});
+    tb.appendChild(tr);});
+  const A=variant==='A', sw=A?SCR.w:UST.w, sx=A?SCR.x:UST.x, dist=EAR.x-sx, ang=2*Math.atan(sw/2/dist)*180/Math.PI;
+  const verdict=ang>45.5?'dus dit is aan de grote kant.':'dus dit valt daar net binnen.';
+  const scr=A?['Beeld '+Math.round(SCR.w*100)+' × '+Math.round(SCR.h*100)+' cm (16:9), onderkant op '+cm(sy0)+', bovenkant op '+cm(sy1)+'.',
+     'Doek op 14 cm van de muur, de drie frontspeakers zitten erachter in de muur.',
+     'Kijkafstand '+f2(dist)+' m, dat geeft een kijkhoek van '+Math.round(ang)+'°. Gangbare richtwaarden liggen rond 36 tot 45°, '+verdict,
+     'Naast het doek blijft links en rechts '+cm((D-SCR.w)/2-fr)+' muur over.',
+     'Projector getekend op '+f2(PJ.x-SCR.x)+' m van het doek (projectieverhouding '+f2((PJ.x-SCR.x)/SCR.w)+'). Het echte toestel bepaalt de afstand.']
+   :['Beeld 100 inch: '+Math.round(UST.w*100)+' × '+Math.round(UST.h*100)+' cm (16:9), onderkant op '+cm(UST.y0)+', bovenkant op '+cm(UST.y1)+'. Tot het plafond blijft '+cm(H-UST.y1)+' over.',
+     'Het scherm stijgt uit een meubel van 245 × 60 cm, 58 cm hoog, en zakt weg als het niet gebruikt wordt (knop UST-scherm omlaag).',
+     'Kijkafstand '+f2(dist)+' m, dat geeft een kijkhoek van '+Math.round(ang)+'°. Gangbare richtwaarden liggen rond 36 tot 45°, '+verdict,
+     'Naast het meubel blijft links en rechts '+cm((D-2.45)/2)+' over.',
+     'De UST-projector staat op het meubel, op ongeveer 25 cm van het scherm. De exacte afstand hangt af van het toestel.'];
+  const notes=A?['Het plan voorziet geen voeding of signaalkabel voor een projector aan het plafond. Laat een wachtbuis en stopcontact voorzien.',
+     'Onder het doek staat een laag tv-meubel van 242 × 60 cm, 45 cm hoog. Het blijft 9 cm onder de kader van het doek en 11 cm van de subwoofer. De frontspeakers zitten hoger en worden niet afgedekt.',
+     'De subwoofer staat rechtsvoor, op 9 cm van de deur naar de berging. Het plan voorziet de subwooferkabels linksvoor (tuinzijde) en achteraan rechts, dus hiervoor moet een kabelpunt verplaatst of toegevoegd worden.']
+   :['Een UST-scherm is niet akoestisch transparant. De frontspeakers kunnen dus niet achter het scherm zitten.',
+     'L en R zitten daarom in de muur naast het scherm, met het midden op 45 cm van de zijmuren. De luisterhoeken van 22° en 25° zijn goed.',
+     'De center zit in het meubelfront op 30 cm hoogte, 80 cm lager dan L en R en 16° onder ooghoogte. Stemmen komen dan van onder het beeld.',
+     'De subwoofer staat rechtsvoor naast het meubel, met ongeveer 8 cm tussenruimte. Het plan voorziet de subwooferkabels linksvoor (tuinzijde) en achteraan rechts, dus hiervoor moet een kabelpunt verplaatst of toegevoegd worden.',
+     'Voeding en netwerk voor de projector komen aan de schermmuur, waar het plan al stopcontacten en UTP voorziet. Aan het plafond is niets nodig.',
+     'Voordelen: het scherm verdwijnt in het meubel, het beeld blijft beter bij daglicht en er hangt geen projector boven de zetels.'];
+  [['scr',scr],['vnotes',notes]].forEach(a=>{const ul=document.getElementById(a[0]);ul.innerHTML='';a[1].forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li);});});
+  document.getElementById('vtitle').textContent=A?'Voorstel 7.1.4 · plafondprojector':'Variant 7.1.4 · UST-meubel 100 inch';}
+
+// camera: eigen orbit
+const tgt=new THREE.Vector3(), o={th:0,ph:1,r:8};let anim=null;
+const VIEWS={perceel:{t:[6.65,0,6],th:2.5,ph:0.98,r:62},woning:{t:[6.9,0.8,27.6],th:2.75,ph:0.62,r:29},buiten:{t:[2.7,0.2,0.7],th:0.85,ph:1.33,r:13},over:{t:[W/2,0.9,1.2],th:0.95,ph:0.92,r:9.6},berging:{t:[BW/2,1.0,-1.13],th:Math.PI+0.55,ph:0.80,r:4.6},seat:{t:[0.1,1.28,D/2],th:Math.PI/2,ph:1.50,r:3.15},
+  top:{t:[W/2,0,0.75],th:Math.PI/2,ph:0.02,r:10.6},screen:{t:[0.1,1.25,D/2],th:Math.PI/2+0.35,ph:1.38,r:4.9},back:{t:[W,1.2,D/2],th:-Math.PI/2+0.4,ph:1.35,r:4.6}};
+function place(){const sp=Math.sin(o.ph);cam.position.set(tgt.x+o.r*sp*Math.sin(o.th),tgt.y+o.r*Math.cos(o.ph),tgt.z+o.r*sp*Math.cos(o.th));cam.lookAt(tgt);}
+function go(name,jump){if(fp.on)setWalk(false);const v=VIEWS[name];const portrait=innerHeight>innerWidth;const r=v.r*(portrait&&name!=='seat'?1.08:1);
+  const to={x:v.t[0],y:v.t[1],z:v.t[2],th:v.th,ph:v.ph,r};
+  if(jump||matchMedia('(prefers-reduced-motion:reduce)').matches){tgt.set(to.x,to.y,to.z);o.th=to.th;o.ph=to.ph;o.r=to.r;anim=null;return;}
+  let d=to.th-o.th;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  anim={t0:performance.now(),f:{x:tgt.x,y:tgt.y,z:tgt.z,th:o.th,ph:o.ph,r:o.r},to:Object.assign(to,{th:o.th+d})};}
+const cv=renderer.domElement, pts=new Map(), RMIN=0.3, RMAX=85;let pinch=0, mid=null, panMode=false;
+const clampR=r=>Math.min(RMAX,Math.max(RMIN,r));
+function clampPh(p){const lim=(0.12-tgt.y)/o.r;return Math.max(0.02,Math.min(lim>-1&&lim<1?Math.acos(lim):3.0,p));}   // camera blijft boven de vloer, omhoog kijken kan
+const vR=new THREE.Vector3(), vU=new THREE.Vector3(), vF=new THREE.Vector3();
+function pan(dx,dy){const k=2*o.r*Math.tan(cam.fov*Math.PI/360)/stage.clientHeight;cam.updateMatrix();vR.setFromMatrixColumn(cam.matrix,0);vU.setFromMatrixColumn(cam.matrix,1);
+  tgt.addScaledVector(vR,-dx*k).addScaledVector(vU,dy*k);if(tgt.y<0)tgt.y=0;}
+function walk(f,r,u){vF.set(-Math.sin(o.th),0,-Math.cos(o.th));vR.set(Math.cos(o.th),0,-Math.sin(o.th));const st=Math.max(0.05,o.r*0.04);
+  tgt.addScaledVector(vF,f*st).addScaledVector(vR,r*st);tgt.y=Math.max(0,tgt.y+u*st);}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{if(fp.on){fpDown(e);return;}cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});anim=null;pinch=0;mid=null;
+  panMode=e.pointerType==='mouse'&&(e.button===2||e.button===1||e.shiftKey||e.ctrlKey||e.metaKey);cv.style.cursor=panMode?'move':'grabbing';});
+cv.addEventListener('pointermove',e=>{if(fp.on){fpPtr(e);return;}const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(pts.size===1){if(panMode)pan(dx,dy);else{o.th-=dx*0.006;o.ph=clampPh(o.ph-dy*0.006);}}
+  else if(pts.size===2){const a=[...pts.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mx=(a[0].x+a[1].x)/2,my=(a[0].y+a[1].y)/2;
+    if(pinch)o.r=clampR(o.r*pinch/d);if(mid)pan(mx-mid.x,my-mid.y);pinch=d;mid={x:mx,y:my};}});            // twee vingers: verschuiven en zoomen
+const up=e=>{if(fp.on){fpUp(e);return;}pts.delete(e.pointerId);pinch=0;mid=null;cv.style.cursor='grab';};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();if(fp.on)return;anim=null;o.r=clampR(o.r*(1+Math.sign(e.deltaY)*0.08));o.ph=clampPh(o.ph);},{passive:false});
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
+cv.addEventListener('dblclick',e=>{if(fp.on)return;const b=cv.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));ray.setFromCamera(ndc,cam);
+  const hit=ray.intersectObjects(scene.children,true).find(h=>{if(h.object.userData.sky||h.object.isLine||h.object.isLineSegments)return false;for(let n=h.object;n;n=n.parent)if(!n.visible)return false;return true;});
+  if(!hit)return;anim=null;tgt.copy(hit.point);const off=cam.position.clone().sub(tgt);o.r=clampR(off.length());o.ph=Math.acos(Math.max(-1,Math.min(1,off.y/off.length())));o.th=Math.atan2(off.x,off.z);});   // dubbelklik: draaipunt op het aangeklikte punt
+addEventListener('keydown',e=>{if(fp.on||(e.target.closest&&e.target.closest('button,input,textarea')))return;const k=e.key.toLowerCase();
+  const m={arrowup:[1,0,0],w:[1,0,0],arrowdown:[-1,0,0],s:[-1,0,0],arrowleft:[0,-1,0],a:[0,-1,0],arrowright:[0,1,0],d:[0,1,0],pageup:[0,0,1],e:[0,0,1],pagedown:[0,0,-1],q:[0,0,-1]}[k];
+  if(m){e.preventDefault();anim=null;walk(m[0],m[1],m[2]);o.ph=clampPh(o.ph);}else if(k==='+'||k==='='){o.r=clampR(o.r*0.9);}else if(k==='-'){o.r=clampR(o.r*1.1);}});
+// loopmodus in eerste persoon: lopen op ooghoogte met botsingen tegen muren, hagen en woning. Deuren zijn doorloopbaar, meubels botsen niet.
+const FP_EYE=1.65, FP_SIT=1.10, FP_R=0.22, FP_WALK=1.6, FP_RUN=5.0, FP_STEP=0.40;   // ooghoogte staand en zittend, straal van de wandelaar, wandelsnelheid en loopsnelheid met Shift (m/s), hoogste opstap: aannames
+const fp={on:false,x:0,z:0,gy:0,yaw:0,pitch:0,eye:FP_EYE,eyeTo:FP_EYE,stick:null,look:new Map(),hint0:''}, keys=new Set();
+const walkBtn=document.getElementById('walkBtn'), sitBtn=document.getElementById('sitBtn'), aimEl=document.getElementById('aim'), stickEl=document.getElementById('stick'), hintEl=document.getElementById('hint');
+[[-0.35,0,BZ0-0.35,D+0.35],[-0.35,W+0.35,D,D+0.35],[-0.35,W+0.35,BZ0-0.35,BZ0],[W,W+0.35,BZ0-0.35,-1.23],[W,W+0.35,-0.23,1.27],[W,W+0.35,2.27,D+0.35],
+ [0,0.65,BZ1,0],[1.65,W,BZ1,0],[BW,TX0,BZ0,BZ1]].forEach(c=>COL.push(c));   // muren van het tuinkantoor, met openingen voor inkomdeur, deur tuinberging en binnendeur
+function fpHit(x,z){for(const c of COL){if(c[4]&&!state.ext)continue;const dx=x-Math.max(c[0],Math.min(c[1],x)),dz=z-Math.max(c[2],Math.min(c[3],z));if(dx*dx+dz*dz<FP_R*FP_R)return true;}return false;}
+function fpFloor(x,z){if(state.ext)for(const f of FLZ){if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3])return f[6]===1?f[4]+(f[5]-f[4])*(x-f[0])/(f[1]-f[0]):f[6]===2?f[4]+(f[5]-f[4])*(z-f[2])/(f[3]-f[2]):f[4];}return 0;}   // vloerhoogte onder de wandelaar
+function fpOk(x,z,g){if(fpHit(x,z))return false;const h=fpFloor(x,z);return h<=g+FP_STEP&&h>=g-0.6;}   /* een opstap hoger dan FP_STEP of een val van meer dan 60 cm houdt je tegen */
+function fpMoveTo(nx,nz){const stuck=fpHit(fp.x,fp.z);if(stuck||fpOk(nx,fp.z,fpFloor(fp.x,fp.z)))fp.x=Math.max(-120,Math.min(140,nx));if(stuck||fpOk(fp.x,nz,fpFloor(fp.x,fp.z)))fp.z=Math.max(-120,Math.min(160,nz));}   // per as, zodat je langs een muur glijdt
+function fpStep(dt){let f=0,s=0;
+  if(keys.has('KeyW')||keys.has('ArrowUp'))f+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))f-=1;if(keys.has('KeyD'))s+=1;if(keys.has('KeyA'))s-=1;
+  if(keys.has('ArrowLeft'))fp.yaw+=1.9*dt;if(keys.has('ArrowRight'))fp.yaw-=1.9*dt;
+  if(fp.stick){s+=fp.stick.dx;f-=fp.stick.dy;}
+  const n=Math.hypot(f,s);if(n>1){f/=n;s/=n;}
+  if(n>0.01){const v=(keys.has('ShiftLeft')||keys.has('ShiftRight')?FP_RUN:FP_WALK)*dt,sy=Math.sin(fp.yaw),cy=Math.cos(fp.yaw),k=Math.max(1,Math.ceil(v/0.03));
+    for(let i=0;i<k;i++)fpMoveTo(fp.x+(-sy*f+cy*s)*v/k,fp.z+(-cy*f-sy*s)*v/k);}   /* in stapjes van hoogstens 3 cm, zodat je tot tegen de muur komt */
+  fp.eye+=(fp.eyeTo-fp.eye)*Math.min(1,dt*10);fp.gy+=(fpFloor(fp.x,fp.z)-fp.gy)*Math.min(1,dt*12);cam.position.set(fp.x,fp.gy+fp.eye,fp.z);cam.rotation.order='YXZ';cam.rotation.set(fp.pitch,fp.yaw,0);}
+function setSit(v){fp.eyeTo=v?FP_SIT:FP_EYE;sitBtn.setAttribute('aria-pressed',v);}
+function setWalk(on){if(on===fp.on)return;fp.on=on;anim=null;keys.clear();pts.clear();fp.look.clear();fp.stick=null;stickEl.hidden=true;
+  walkBtn.setAttribute('aria-pressed',on);sitBtn.hidden=!on;aimEl.hidden=!on;cv.style.cursor=on?'crosshair':'grab';
+  if(on){if(!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);apply();}
+    fp.hint0=hintEl.textContent;hintEl.textContent=matchMedia('(pointer:coarse)').matches?'Links slepen loopt · rechts slepen kijkt rond':'Klik in het beeld en kijk rond met de muis · WASD of ZQSD loopt · pijltjes lopen en draaien · Shift loopt snel · C zit of staat · Esc geeft de muis vrij';
+    fp.x=tgt.x;fp.z=tgt.z;fp.yaw=o.th;fp.pitch=0;if(fpHit(fp.x,fp.z)){fp.x=W-0.9;fp.z=D/2;fp.yaw=Math.PI/2;}   /* start op het draaipunt, of bij de inkomdeur als dat in een muur ligt */
+    fp.gy=fpFloor(fp.x,fp.z);fp.eye=FP_EYE;setSit(false);}
+  else{hintEl.textContent=fp.hint0;if(document.pointerLockElement===cv&&document.exitPointerLock)document.exitPointerLock();}
+  resize();}
+function fpDown(e){cv.setPointerCapture(e.pointerId);
+  if(e.pointerType==='touch'&&!fp.stick&&e.clientX<innerWidth*0.45){fp.stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};stickEl.style.left=e.clientX+'px';stickEl.style.top=e.clientY+'px';stickEl.firstElementChild.style.transform='';stickEl.hidden=false;return;}
+  fp.look.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(e.pointerType==='mouse'&&document.pointerLockElement!==cv&&cv.requestPointerLock){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}}}   // lukt de muisvergrendeling niet, dan kijk je rond door te slepen
+function fpPtr(e){if(fp.stick&&e.pointerId===fp.stick.id){const dx=e.clientX-fp.stick.x,dy=e.clientY-fp.stick.y,n=Math.max(1,Math.hypot(dx,dy)/55);fp.stick.dx=dx/55/n;fp.stick.dy=dy/55/n;
+    stickEl.firstElementChild.style.transform='translate('+(fp.stick.dx*40)+'px,'+(fp.stick.dy*40)+'px)';return;}
+  let dx,dy,k=0.0024;if(document.pointerLockElement===cv){dx=e.movementX||0;dy=e.movementY||0;}else{const p=fp.look.get(e.pointerId);if(!p)return;dx=e.clientX-p.x;dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;k=0.0045;}
+  fp.yaw-=dx*k;fp.pitch=Math.max(-1.45,Math.min(1.45,fp.pitch-dy*k));}
+function fpUp(e){if(fp.stick&&e.pointerId===fp.stick.id){fp.stick=null;stickEl.hidden=true;}fp.look.delete(e.pointerId);}
+addEventListener('keydown',e=>{if(!fp.on||(e.target.closest&&e.target.closest('input,textarea')))return;
+  if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){e.preventDefault();keys.add(e.code);}else if(e.code==='KeyC'&&!e.repeat)setSit(fp.eyeTo===FP_EYE);});
+addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
+walkBtn.addEventListener('click',()=>{walkBtn.blur();setWalk(!fp.on);});sitBtn.addEventListener('click',()=>{sitBtn.blur();setSit(fp.eyeTo===FP_EYE);});
+// knoppen
+document.getElementById('views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;setWalk(false);
+  if((b.dataset.view==='buiten'||b.dataset.view==='perceel'||b.dataset.view==='woning')&&!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);apply();}go(b.dataset.view);});
+const state={lbS:false,lbV:false,lbO:false,ceilTop:true,ext:false,open:false,stor:false,grill:true,rays:false,at:false,beam:false,cinema:false,down:false};
+function apply(){
+  grills.forEach(m=>m.visible=state.grill);gExt.visible=state.ext;HTOP.forEach(m=>m.visible=!state.open);dayPanels.forEach(m=>m.visible=!state.ext);skyMat.color.set(state.cinema?0x0c1220:0xbdd7e7);lbExt.forEach(l=>l.hide=!state.ext);stor.visible=state.stor;lbStor.forEach(l=>l.hide=!state.stor);rays.visible=state.rays;const A=variant==='A';beamA.visible=state.beam&&A;beamB.visible=state.beam&&!A&&!state.down;
+  gScrA.visible=gCabA.visible=gPjA.visible=A;gCabB.visible=!A;gScrB.visible=!A&&!state.down;lbUst.hide=state.down;
+  spk.forEach(s=>{const on=!s.v||s.v===variant;if(s.obj)s.obj.visible=on;s.ray.visible=on;});
+  screenMatB.map=state.cinema?tex:null;screenMatB.color.set(state.cinema?0xffffff:0xb4b7bb);screenMatB.needsUpdate=true;
+  screenMat.opacity=state.at?0.22:1;screenMat.depthWrite=!state.at;
+  screenMat.map=state.cinema?tex:null;screenMat.color.set(state.cinema?0xffffff:0xf3f3f0);screenMat.needsUpdate=true;
+  NIGHT.forEach(n=>n[0][n[1]].set(n[2]).multiplyScalar(state.cinema?0.22:1));hemi.intensity=state.cinema?0.22:0.78;sun.intensity=state.cinema?0.05:0.42;fill.intensity=state.cinema?0.05:0.25;
+  cove.intensity=state.cinema?0.5:0.25;glass.color.set(state.cinema?0x1c2733:0xcfe3ee);lampWhite.color.set(state.cinema?0x3a3731:0xfff1d6);lampSky.color.set(state.cinema?0x26323d:0xa9d6ff);lampGlow.opacity=state.cinema?0:0.35;led.color.set(state.cinema?0xffb866:0xffd9a0);
+  scene.background.set(state.cinema?0x0b0c0e:0x14161a);
+}
+document.getElementById('bar').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const k=b.dataset.t;state[k]=!state[k];b.setAttribute('aria-pressed',state[k]);
+  if(k==='open'&&state.open&&!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);}apply();});   // de woning zonder dak tonen zet ook de buitenkant aan
+const Q=-Math.PI/2, LAY={
+  cinema:{c:[[3.05,EAR.z-0.71,0],[3.05,EAR.z,0],[3.05,EAR.z+0.71,0]],t:[2.0,EAR.z],rug:[2.75,EAR.z,0]},
+  nook:{c:[[1.10,D-0.47,Q],[1.90,D-0.47,Q],[2.82,2.45,0]],t:[1.72,2.25],rug:[1.9,2.45,Math.PI/2]},
+  wall:{c:[[1.00,D-0.47,Q],[1.78,D-0.47,Q],[2.56,D-0.47,Q]],t:[3.30,D-0.45],rug:null}};
+function setLayout(n){const a=LAY[n];chairs.forEach((g,i)=>{g.position.set(a.c[i][0],0,a.c[i][1]);g.rotation.y=a.c[i][2];});
+  table.position.set(a.t[0],0,a.t[1]);rug.visible=!!a.rug;if(a.rug){rug.position.set(a.rug[0],0.004,a.rug[1]);rug.rotation.z=a.rug[2];}
+  head.visible=torso.visible=n==='cinema';lbSeat.hide=n!=='cinema';lbNook.hide=n!=='nook';lbWall.hide=n!=='wall';
+  document.querySelectorAll('#seats [data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===n));}
+document.getElementById('seats').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLayout(b.dataset.l);});
+setLayout('nook');
+const CLAD={toffee:{t:[0x86705b,0x7a6552,0x8b7560,0x74604e],r:0x54432f},coriander:{t:[0xe3d8b4,0xd9cda6,0xe8debd,0xd2c69f],r:0xa89c7a},
+  grey:{t:[0xa3a39f,0x989894,0xa9a9a5,0x90908c],r:0x6c6c69},truffle:{t:[0x34332f,0x2d2c29,0x393834,0x282725],r:0x171716}};
+function setClad(n){const c=CLAD[n],tones=c.t.map(v=>new THREE.Color(v));for(let i=0;i<cladIM.count;i++)cladIM.setColorAt(i,tones[(i*7)%4]);
+  cladIM.instanceColor.needsUpdate=true;cladRec.color.set(c.r);document.querySelectorAll('#cladrow [data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===n));}
+document.getElementById('cladrow').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;setClad(b.dataset.c);
+  if(!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);apply();}});
+if(matchMedia('(pointer:coarse)').matches)document.getElementById('hint').textContent='1 vinger draait · 2 vingers verschuiven en zoomen';
+const sheet=document.getElementById('sheet'), ib=document.getElementById('infoBtn');
+function setSheet(v){sheet.classList.toggle('open',v);ib.setAttribute('aria-expanded',v);}
+ib.addEventListener('click',()=>setSheet(!sheet.classList.contains('open')));
+document.getElementById('closeBtn').addEventListener('click',()=>setSheet(false));
+
+function resize(){if(renderer.xr.isPresenting)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=fp.on?(w<h?84:70):(w<h?76:52);cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();go('over',true);apply();
+const v3=new THREE.Vector3();let lastT=0;
+function frameLoop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;
+  if(anim){let k=Math.min(1,(now-anim.t0)/650);k=k*k*(3-2*k);const f=anim.f,t=anim.to;
+    tgt.set(f.x+(t.x-f.x)*k,f.y+(t.y-f.y)*k,f.z+(t.z-f.z)*k);o.th=f.th+(t.th-f.th)*k;o.ph=f.ph+(t.ph-f.ph)*k;o.r=f.r+(t.r-f.r)*k;if(k>=1)anim=null;}
+  const nr=(!fp.on&&o.r>25)?0.5:0.05;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix();}
+  if(renderer.xr.isPresenting||vr.sim)vrStep(dt);else if(fp.on)fpStep(dt);else place();const below=cam.position.y<H;if(leds[0].visible!==below)leds.forEach(m=>m.visible=below);
+  const showC=below||state.ceilTop;gLamp.visible=gAP.visible=showC;gPjA.visible=showC&&variant==='A';topMarks.forEach(m=>m.visible=!below&&state.ceilTop);gCaps.visible=!below&&!state.ext;
+  const outside=state.ext&&(cam.position.x<-0.35||cam.position.x>W+0.35||cam.position.z<BZ0-0.35||cam.position.z>D+0.35||cam.position.y>3);   // plafondmateriaal van bovenaf, naar keuze   // ledstrook alleen tonen van onder het plafond
+  renderer.render(scene,cam);
+  if(state.lbS||state.lbV||state.lbO||lbRoot.dataset.on){lbRoot.dataset.on=(state.lbS||state.lbV||state.lbO)?'1':'';const w=stage.clientWidth,h=stage.clientHeight;
+    for(const l of lbs){v3.copy(l.pos).project(cam);const vis=state['lb'+l.cat]&&!l.hide&&(!outside||l.ext)&&(!l.v||l.v===variant)&&v3.z<1&&v3.z>-1&&Math.abs(v3.x)<1.05&&Math.abs(v3.y)<1.05;
+      l.e.style.display=vis?'':'none';if(vis){l.e.style.left=((v3.x+1)/2*w)+'px';l.e.style.top=((1-v3.y)/2*h)+'px';}}}
+}   /* setAnimationLoop in plaats van requestAnimationFrame: in VR levert de headset de beelden aan */
+renderer.setAnimationLoop(frameLoop);
+function setVariant(v){variant=v;document.querySelectorAll('#variants [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  document.querySelector('[data-t="at"]').style.display=v==='A'?'':'none';document.querySelector('[data-t="down"]').style.display=v==='B'?'':'none';renderInfo();apply();}
+document.getElementById('variants').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setVariant(b.dataset.v);});
+setVariant('A');
+// VR (WebXR) voor een headset zoals de Meta Quest 3, volledig te bedienen met de rechter controller. De camera hangt in een groep (rig): de headset bepaalt de plaats van de camera binnen de rig, lopen en draaien verplaatsen de rig.
+// Stick vooruit en achteruit loopt in de kijkrichting, stick opzij draait 30 graden, trekker toont een boog en springt bij loslaten, greep loopt sneller, A wisselt de cinemastand, B springt naar de volgende plek, stick indrukken toont de hulp.
+const rig=new THREE.Group();scene.add(rig);rig.add(cam);renderer.xr.enabled=true;
+const VR_RUN=3.0, VR_SPOTS=[[W-0.9,D/2,Math.PI/2],[7.5,12,Math.PI],[6.45,29.46,Math.PI/2],[8.6,25.4,0.35],[2.0,33.4,Math.PI],[6.4,42.5,0]];   // tuinkantoor, tuin, leefruimte, keuken, zitput, voortuin: [x, z, kijkrichting]. Loopsnelheid met de greep in m/s (aanname)
+const vr={session:null,sim:false,frames:0,place:null,prev:[],turned:false,aim:null,spot:0,help:0}, vA=new THREE.Vector3(), vB=new THREE.Vector3(), noHit=o=>{o.raycast=()=>{};return o;};
+const vrBtn=document.getElementById('vrBtn'), ARC_N=40, arcGeo=new THREE.BufferGeometry();arcGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(ARC_N*3),3));
+const arcMat=new THREE.LineBasicMaterial({color:0xf3b45a}), vrLine=noHit(new THREE.Line(arcGeo,arcMat));vrLine.frustumCulled=false;vrLine.visible=false;scene.add(vrLine);
+const vrRing=noHit(new THREE.Mesh(new THREE.RingGeometry(0.16,0.23,32),new THREE.MeshBasicMaterial({color:0xf3b45a,side:THREE.DoubleSide})));vrRing.rotation.x=-Math.PI/2;vrRing.visible=false;scene.add(vrRing);
+const helpTex=(()=>{const c=document.createElement('canvas');c.width=640;c.height=400;const g=c.getContext('2d');g.fillStyle='#14161a';g.fillRect(0,0,640,400);g.fillStyle='#f3b45a';g.font='bold 34px sans-serif';g.fillText('Rechter controller',28,52);
+  g.fillStyle='#e9e7e2';g.font='28px sans-serif';['Stick vooruit of achteruit: lopen','Stick links of rechts: draaien','Trekker: wijzen, loslaten springt','Greep: sneller lopen','A: cinemastand aan of uit','B: volgende plek','Stick indrukken: deze hulp'].forEach((t,i)=>g.fillText(t,28,104+i*42));return new THREE.CanvasTexture(c);})();
+const ctrls=[0,1].map(i=>{const c=renderer.xr.getController(i);rig.add(c);c.addEventListener('connected',e=>{c.userData.src=e.data;});c.addEventListener('disconnected',()=>{c.userData.src=null;});
+  const h=noHit(new THREE.Mesh(new THREE.BoxGeometry(0.03,0.03,0.12),B(0x8d9096)));h.position.z=0.04;c.add(h);
+  const p=noHit(new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.15),new THREE.MeshBasicMaterial({map:helpTex,side:THREE.DoubleSide})));p.position.set(0,0.11,-0.02);p.rotation.x=-0.7;p.visible=false;c.add(p);c.userData.help=p;return c;});
+function vrHead(v){rig.updateMatrixWorld(true);cam.updateMatrixWorld(true);return v.setFromMatrixPosition(cam.matrixWorld);}
+function vrTurn(a){vrHead(vA);rig.rotation.y+=a;vrHead(vB);rig.position.x+=vA.x-vB.x;rig.position.z+=vA.z-vB.z;}                    // draai rond het hoofd, niet rond het midden van de speelruimte
+function vrPlace(x,z,yaw){vrHead(vA);vB.set(0,0,-1).transformDirection(cam.matrixWorld);vrTurn(yaw-Math.atan2(-vB.x,-vB.z));vrHead(vA);rig.position.x+=x-vA.x;rig.position.z+=z-vA.z;fp.x=x;fp.z=z;fp.gy=fpFloor(x,z);rig.position.y=fp.gy;}
+function vrArc(o,d){let ok=null,n=0;const P=arcGeo.attributes.position;                                                              // worp vanuit de controller: landt op de vloer, stopt tegen een muur
+  for(let i=0;i<ARC_N;i++){const t=i*0.045,x=o.x+d.x*7*t,y=o.y+d.y*7*t-4.9*t*t,z=o.z+d.z*7*t;P.setXYZ(i,x,y,z);n=i+1;if(i>2&&fpHit(x,z))break;const f=fpFloor(x,z);if(y<=f){if(!fpHit(x,z))ok=[x,f,z];break;}}
+  for(let i=n;i<ARC_N;i++)P.setXYZ(i,P.getX(n-1),P.getY(n-1),P.getZ(n-1));P.needsUpdate=true;return ok;}
+function vrStep(dt){vr.frames++;if(vr.frames<4)return;if(vr.place){vrPlace(vr.place[0],vr.place[1],vr.place[2]);vr.place=null;vr.help=8;}
+  vrHead(vA);const hx=vA.x,hz=vA.z;fp.x=hx;fp.z=hz;
+  const c=ctrls.find(k=>k.userData.src&&k.userData.src.handedness==='right'&&k.userData.src.gamepad)||ctrls.find(k=>k.userData.src&&k.userData.src.gamepad);
+  if(c){const g=c.userData.src.gamepad,ax=g.axes,sx=(ax.length>3?ax[2]:ax[0])||0,sy=(ax.length>3?ax[3]:ax[1])||0,dn=i=>!!(g.buttons[i]&&g.buttons[i].pressed),hit=i=>dn(i)&&!vr.prev[i];
+    if(Math.abs(sy)>0.25){vB.set(0,0,-1).transformDirection(cam.matrixWorld);const n=Math.hypot(vB.x,vB.z)||1,v=-sy*(dn(1)?VR_RUN:FP_WALK)*dt,k=Math.max(1,Math.ceil(Math.abs(v)/0.03));for(let i=0;i<k;i++)fpMoveTo(fp.x+vB.x/n*v/k,fp.z+vB.z/n*v/k);}
+    if(Math.abs(sx)>0.6&&Math.abs(sy)<0.5){if(!vr.turned){vr.turned=true;rig.position.x+=fp.x-hx;rig.position.z+=fp.z-hz;vrTurn(sx>0?-Math.PI/6:Math.PI/6);vrHead(vA);fp.x=vA.x;fp.z=vA.z;rig.position.x-=fp.x-hx;rig.position.z-=fp.z-hz;}}else if(Math.abs(sx)<0.3)vr.turned=false;
+    if(dn(0)){c.updateMatrixWorld(true);vA.setFromMatrixPosition(c.matrixWorld);vB.set(0,0,-1).transformDirection(c.matrixWorld);vr.aim=vrArc(vA,vB);vrLine.visible=true;arcMat.color.set(vr.aim?0xf3b45a:0x7a7d82);vrRing.visible=!!vr.aim;if(vr.aim)vrRing.position.set(vr.aim[0],vr.aim[1]+0.02,vr.aim[2]);}
+    else{if(vr.prev[0]&&vr.aim){fp.x=vr.aim[0];fp.z=vr.aim[2];fp.gy=vr.aim[1];}vr.aim=null;vrLine.visible=vrRing.visible=false;}
+    if(hit(4))document.querySelector('[data-t="cinema"]').click();
+    if(hit(5)){vr.spot=(vr.spot+1)%VR_SPOTS.length;const s=VR_SPOTS[vr.spot];rig.position.x+=fp.x-hx;rig.position.z+=fp.z-hz;vrPlace(s[0],s[1],s[2]);vrHead(vA);rig.position.x-=fp.x-vA.x;rig.position.z-=fp.z-vA.z;vr.prev=g.buttons.map(b=>b.pressed);return;}
+    if(hit(3))vr.help=vr.help>0?0:8;vr.prev=g.buttons.map(b=>b.pressed);}
+  vr.help=Math.max(0,vr.help-dt);ctrls.forEach(k=>{k.userData.help.visible=k===c&&vr.help>0;});
+  rig.position.x+=fp.x-hx;rig.position.z+=fp.z-hz;fp.gy+=(fpFloor(fp.x,fp.z)-fp.gy)*Math.min(1,dt*12);rig.position.y=fp.gy;}
+function vrBegin(){if(!fp.on){setWalk(true);fp.x=VR_SPOTS[0][0];fp.z=VR_SPOTS[0][1];fp.yaw=VR_SPOTS[0][2];}vr.frames=0;vr.spot=0;vr.prev=[];vr.place=[fp.x,fp.z,fp.yaw];rig.position.set(0,0,0);rig.rotation.set(0,0,0);cam.position.set(0,1.6,0);cam.rotation.set(0,0,0);}
+function vrEnd(){vrHead(vA);vB.set(0,0,-1).transformDirection(cam.matrixWorld);fp.x=vA.x;fp.z=vA.z;fp.yaw=Math.atan2(-vB.x,-vB.z);fp.pitch=0;fp.gy=fpFloor(fp.x,fp.z);rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrLine.visible=vrRing.visible=false;vr.session=null;vr.sim=false;vrBtn.setAttribute('aria-pressed',false);resize();}
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vrBtn.hidden=!ok;}).catch(()=>{});   /* de knop verschijnt alleen waar de browser VR toelaat */
+vrBtn.addEventListener('click',()=>{if(vr.session){vr.session.end();return;}
+  navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor']}).then(s=>{vrBegin();vr.session=s;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setSession(s);s.addEventListener('end',vrEnd);vrBtn.setAttribute('aria-pressed',true);})
+    .catch(()=>{hintEl.textContent='VR kon niet starten in deze browser.';});});
+// proef zonder headset voor test/screenshot.py: een nagebootste rechter controller stuurt dezelfde vrStep aan
+const vrPad={axes:[0,0,0,0],buttons:[0,1,2,3,4,5].map(()=>({pressed:false}))};
+function vrSim(on){if(!on){if(vr.sim)vrEnd();ctrls[0].userData.src=null;return;}vrBegin();vr.sim=true;ctrls[0].userData.src={handedness:'right',gamepad:vrPad};ctrls[0].matrix.makeRotationX(-0.6).setPosition(0.2,1.15,-0.3);}
+window.__room={go,state,apply,setLayout,setVariant,setClad,setWalk,fp,renderer,scene,vr:{sim:vrSim,pad:vrPad,rig,cam,st:vr,head:()=>{vrHead(vA);return [vA.x,vA.y,vA.z];}}};
+})();
+</script>
+</body>
+</html>
