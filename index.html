@@ -204,9 +204,9 @@ td:first-child{font-weight:650;color:#ffd9a0}
   <h3>VR-bril</h3>
   <ul>
     <li>In een browser met WebXR, zoals die van de Meta Quest 3, verschijnt in de rij Kijk de knop VR. Je staat dan op ware grootte in het model. De knop verschijnt niet waar de pagina in een afgeschermd kader draait: open het bestand dan op een eigen https-adres.</li>
-    <li>Alles werkt met de rechter controller. Stick vooruit of achteruit: lopen in de richting waarin je kijkt. Stick links of rechts: 30 graden draaien. Trekker: wijs met de boog naar een plek op de vloer en laat los om erheen te springen. Greep: sneller lopen.</li>
-    <li>Knop A zet de cinemastand aan of uit. Knop B springt naar de volgende plek: tuinkantoor, tuin, leefruimte, keuken, zitput, voortuin. De stick indrukken toont deze uitleg bij de controller.</li>
-    <li>Muren, trappen en vloerpeilen werken zoals bij Rondlopen. Stap je in je eigen kamer door een muur van het model, dan houdt niets je tegen. De sprongafstand, de draaihoek en de snelheid met de greep (3 m/s) zijn aannames, en de VR-weergave is niet met een headset getest.</li>
+    <li>Alles werkt met de rechter controller. Stick vooruit of achteruit: lopen in de richting waarin je kijkt. Stick links of rechts: vloeiend draaien, sneller naarmate je de stick verder duwt. Trekker: wijs met de boog naar een plek op de vloer en laat los om erheen te springen. Greep: sneller lopen.</li>
+    <li>Knop A zet de cinemastand aan of uit. Knop B springt naar de volgende plek: tuinkantoor, tuin, leefruimte, keuken, zitput, voortuin. Hou de controller op ooghoogte voor je en het menu verschijnt erboven, met de bediening en de plekken (de volgende plek van knop B staat in het oranje). De stick indrukken toont het menu 8 seconden.</li>
+    <li>Muren, trappen en vloerpeilen werken zoals bij Rondlopen. Stap je in je eigen kamer door een muur van het model, dan houdt niets je tegen. De sprongafstand, de draaisnelheid (ongeveer 90 graden per seconde) en de snelheid met de greep (3 m/s) zijn aannames, en de VR-weergave is niet met een headset getest.</li>
   </ul>
   <p class="note">Aannames, niet uit de plannen: plaats en maat van de buitenunit en de camera's, de breedte van de gevelprofielen (blok van 5 cm om de 10 cm), de precieze dakhellingen van de woning, de hoogte van de buurwoningen, de bomen. Het terrein is vlak getekend, terwijl de voortuin in werkelijkheid ongeveer 60 cm afloopt naar de straat. Verder: afmetingen en exacte plaats van de toestellen en schappen in de berging, meubilair, vloer, kleuren, projectortype, hoogte en type van de luidsprekers. De exacte posities bepaalt de A/V-installateur.</p>
 </section>
@@ -863,18 +863,21 @@ function setVariant(v){variant=v;document.querySelectorAll('#variants [data-v]')
 document.getElementById('variants').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setVariant(b.dataset.v);});
 setVariant('A');
 // VR (WebXR) voor een headset zoals de Meta Quest 3, volledig te bedienen met de rechter controller. De camera hangt in een groep (rig): de headset bepaalt de plaats van de camera binnen de rig, lopen en draaien verplaatsen de rig.
-// Stick vooruit en achteruit loopt in de kijkrichting, stick opzij draait 30 graden, trekker toont een boog en springt bij loslaten, greep loopt sneller, A wisselt de cinemastand, B springt naar de volgende plek, stick indrukken toont de hulp.
+// Stick vooruit en achteruit loopt in de kijkrichting, stick opzij draait vloeiend, trekker toont een boog en springt bij loslaten, greep loopt sneller, A wisselt de cinemastand, B springt naar de volgende plek. Het menu verschijnt als de controller op ooghoogte komt, of 8 seconden na een druk op de stick.
 const rig=new THREE.Group();scene.add(rig);rig.add(cam);renderer.xr.enabled=true;
 const VR_RUN=3.0, VR_SPOTS=[[W-0.9,D/2,Math.PI/2],[7.5,12,Math.PI],[6.45,29.46,Math.PI/2],[8.6,25.4,0.35],[2.0,33.4,Math.PI],[6.4,42.5,0]];   // tuinkantoor, tuin, leefruimte, keuken, zitput, voortuin: [x, z, kijkrichting]. Loopsnelheid met de greep in m/s (aanname)
-const vr={session:null,sim:false,frames:0,place:null,prev:[],turned:false,aim:null,spot:0,help:0}, vA=new THREE.Vector3(), vB=new THREE.Vector3(), noHit=o=>{o.raycast=()=>{};return o;};
+const VR_TURN=1.6, VR_NAMES=['Tuinkantoor','Tuin','Leefruimte','Keuken','Zitput','Voortuin'];   // draaisnelheid in rad/s bij volle uitslag van de stick (aanname), en de namen van VR_SPOTS
+const vr={session:null,sim:false,frames:0,place:null,prev:[],trig:false,up:false,aim:null,spot:0,help:0}, vA=new THREE.Vector3(), vB=new THREE.Vector3(), noHit=o=>{o.raycast=()=>{};return o;};
 const vrBtn=document.getElementById('vrBtn'), ARC_N=40, arcGeo=new THREE.BufferGeometry();arcGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(ARC_N*3),3));
 const arcMat=new THREE.LineBasicMaterial({color:0xf3b45a}), vrLine=noHit(new THREE.Line(arcGeo,arcMat));vrLine.frustumCulled=false;vrLine.visible=false;scene.add(vrLine);
 const vrRing=noHit(new THREE.Mesh(new THREE.RingGeometry(0.16,0.23,32),new THREE.MeshBasicMaterial({color:0xf3b45a,side:THREE.DoubleSide})));vrRing.rotation.x=-Math.PI/2;vrRing.visible=false;scene.add(vrRing);
-const helpTex=(()=>{const c=document.createElement('canvas');c.width=640;c.height=400;const g=c.getContext('2d');g.fillStyle='#14161a';g.fillRect(0,0,640,400);g.fillStyle='#f3b45a';g.font='bold 34px sans-serif';g.fillText('Rechter controller',28,52);
-  g.fillStyle='#e9e7e2';g.font='28px sans-serif';['Stick vooruit of achteruit: lopen','Stick links of rechts: draaien','Trekker: wijzen, loslaten springt','Greep: sneller lopen','A: cinemastand aan of uit','B: volgende plek','Stick indrukken: deze hulp'].forEach((t,i)=>g.fillText(t,28,104+i*42));return new THREE.CanvasTexture(c);})();
+const menuCv=document.createElement('canvas');menuCv.width=640;menuCv.height=500;const menuTex=new THREE.CanvasTexture(menuCv);
+function vrMenu(){const g=menuCv.getContext('2d');g.fillStyle='#14161a';g.fillRect(0,0,640,500);g.fillStyle='#f3b45a';g.font='bold 34px sans-serif';g.fillText('Rechter controller',28,52);   /* de volgende plek van knop B staat in het oranje */
+  g.fillStyle='#e9e7e2';g.font='28px sans-serif';['Stick vooruit of achteruit: lopen','Stick links of rechts: draaien','Trekker: wijzen, loslaten springt','Greep: sneller lopen','A: cinemastand aan of uit','B: naar de volgende plek (oranje)','Stick indrukken: menu 8 seconden','Controller op ooghoogte: dit menu'].forEach((t,i)=>g.fillText(t,28,104+i*42));
+  g.font='24px sans-serif';let x=28,y=446;VR_NAMES.forEach((t,i)=>{const w=g.measureText(t).width;if(x+w>612){x=28;y+=36;}g.fillStyle=i===(vr.spot+1)%VR_NAMES.length?'#f3b45a':'#8d9096';g.fillText(t,x,y);x+=w+22;});menuTex.needsUpdate=true;}
+const vrPanel=noHit(new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.25),new THREE.MeshBasicMaterial({map:menuTex,transparent:true,depthTest:false})));vrPanel.renderOrder=999;vrPanel.visible=false;scene.add(vrPanel);vrMenu();
 const ctrls=[0,1].map(i=>{const c=renderer.xr.getController(i);rig.add(c);c.addEventListener('connected',e=>{c.userData.src=e.data;});c.addEventListener('disconnected',()=>{c.userData.src=null;});
-  const h=noHit(new THREE.Mesh(new THREE.BoxGeometry(0.03,0.03,0.12),B(0x8d9096)));h.position.z=0.04;c.add(h);
-  const p=noHit(new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.15),new THREE.MeshBasicMaterial({map:helpTex,side:THREE.DoubleSide})));p.position.set(0,0.11,-0.02);p.rotation.x=-0.7;p.visible=false;c.add(p);c.userData.help=p;return c;});
+  const h=noHit(new THREE.Mesh(new THREE.BoxGeometry(0.03,0.03,0.12),B(0x8d9096)));h.position.z=0.04;c.add(h);return c;});
 function vrHead(v){rig.updateMatrixWorld(true);cam.updateMatrixWorld(true);return v.setFromMatrixPosition(cam.matrixWorld);}
 function vrTurn(a){vrHead(vA);rig.rotation.y+=a;vrHead(vB);rig.position.x+=vA.x-vB.x;rig.position.z+=vA.z-vB.z;}                    // draai rond het hoofd, niet rond het midden van de speelruimte
 function vrPlace(x,z,yaw){vrHead(vA);vB.set(0,0,-1).transformDirection(cam.matrixWorld);vrTurn(yaw-Math.atan2(-vB.x,-vB.z));vrHead(vA);rig.position.x+=x-vA.x;rig.position.z+=z-vA.z;fp.x=x;fp.z=z;fp.gy=fpFloor(x,z);rig.position.y=fp.gy;}
@@ -886,16 +889,18 @@ function vrStep(dt){vr.frames++;if(vr.frames<4)return;if(vr.place){vrPlace(vr.pl
   const c=ctrls.find(k=>k.userData.src&&k.userData.src.handedness==='right'&&k.userData.src.gamepad)||ctrls.find(k=>k.userData.src&&k.userData.src.gamepad);
   if(c){const g=c.userData.src.gamepad,ax=g.axes,sx=(ax.length>3?ax[2]:ax[0])||0,sy=(ax.length>3?ax[3]:ax[1])||0,dn=i=>!!(g.buttons[i]&&g.buttons[i].pressed),hit=i=>dn(i)&&!vr.prev[i];
     if(Math.abs(sy)>0.25){vB.set(0,0,-1).transformDirection(cam.matrixWorld);const n=Math.hypot(vB.x,vB.z)||1,v=-sy*(dn(1)?VR_RUN:FP_WALK)*dt,k=Math.max(1,Math.ceil(Math.abs(v)/0.03));for(let i=0;i<k;i++)fpMoveTo(fp.x+vB.x/n*v/k,fp.z+vB.z/n*v/k);}
-    if(Math.abs(sx)>0.6&&Math.abs(sy)<0.5){if(!vr.turned){vr.turned=true;rig.position.x+=fp.x-hx;rig.position.z+=fp.z-hz;vrTurn(sx>0?-Math.PI/6:Math.PI/6);vrHead(vA);fp.x=vA.x;fp.z=vA.z;rig.position.x-=fp.x-hx;rig.position.z-=fp.z-hz;}}else if(Math.abs(sx)<0.3)vr.turned=false;
-    if(dn(0)){c.updateMatrixWorld(true);vA.setFromMatrixPosition(c.matrixWorld);vB.set(0,0,-1).transformDirection(c.matrixWorld);vr.aim=vrArc(vA,vB);vrLine.visible=true;arcMat.color.set(vr.aim?0xf3b45a:0x7a7d82);vrRing.visible=!!vr.aim;if(vr.aim)vrRing.position.set(vr.aim[0],vr.aim[1]+0.02,vr.aim[2]);}
+    if(Math.abs(sx)>0.2){rig.position.x+=fp.x-hx;rig.position.z+=fp.z-hz;vrTurn(-(sx-Math.sign(sx)*0.2)/0.8*VR_TURN*dt);vrHead(vA);fp.x=vA.x;fp.z=vA.z;rig.position.x-=fp.x-hx;rig.position.z-=fp.z-hz;}   /* vloeiend, sneller naarmate de stick verder staat */
+    vr.trig=dn(0);if(dn(0)){c.updateMatrixWorld(true);vA.setFromMatrixPosition(c.matrixWorld);vB.set(0,0,-1).transformDirection(c.matrixWorld);vr.aim=vrArc(vA,vB);vrLine.visible=true;arcMat.color.set(vr.aim?0xf3b45a:0x7a7d82);vrRing.visible=!!vr.aim;if(vr.aim)vrRing.position.set(vr.aim[0],vr.aim[1]+0.02,vr.aim[2]);}
     else{if(vr.prev[0]&&vr.aim){fp.x=vr.aim[0];fp.z=vr.aim[2];fp.gy=vr.aim[1];}vr.aim=null;vrLine.visible=vrRing.visible=false;}
     if(hit(4))document.querySelector('[data-t="cinema"]').click();
-    if(hit(5)){vr.spot=(vr.spot+1)%VR_SPOTS.length;const s=VR_SPOTS[vr.spot];rig.position.x+=fp.x-hx;rig.position.z+=fp.z-hz;vrPlace(s[0],s[1],s[2]);vrHead(vA);rig.position.x-=fp.x-vA.x;rig.position.z-=fp.z-vA.z;vr.prev=g.buttons.map(b=>b.pressed);return;}
+    if(hit(5)){vr.spot=(vr.spot+1)%VR_SPOTS.length;const s=VR_SPOTS[vr.spot];rig.position.x+=fp.x-hx;rig.position.z+=fp.z-hz;vrPlace(s[0],s[1],s[2]);vrHead(vA);rig.position.x-=fp.x-vA.x;rig.position.z-=fp.z-vA.z;vr.prev=g.buttons.map(b=>b.pressed);vrMenu();return;}
     if(hit(3))vr.help=vr.help>0?0:8;vr.prev=g.buttons.map(b=>b.pressed);}
-  vr.help=Math.max(0,vr.help-dt);ctrls.forEach(k=>{k.userData.help.visible=k===c&&vr.help>0;});
-  rig.position.x+=fp.x-hx;rig.position.z+=fp.z-hz;fp.gy+=(fpFloor(fp.x,fp.z)-fp.gy)*Math.min(1,dt*12);rig.position.y=fp.gy;}
-function vrBegin(){if(!fp.on){setWalk(true);fp.x=VR_SPOTS[0][0];fp.z=VR_SPOTS[0][1];fp.yaw=VR_SPOTS[0][2];}vr.frames=0;vr.spot=0;vr.prev=[];vr.place=[fp.x,fp.z,fp.yaw];rig.position.set(0,0,0);rig.rotation.set(0,0,0);cam.position.set(0,1.6,0);cam.rotation.set(0,0,0);}
-function vrEnd(){vrHead(vA);vB.set(0,0,-1).transformDirection(cam.matrixWorld);fp.x=vA.x;fp.z=vA.z;fp.yaw=Math.atan2(-vB.x,-vB.z);fp.pitch=0;fp.gy=fpFloor(fp.x,fp.z);rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrLine.visible=vrRing.visible=false;vr.session=null;vr.sim=false;vrBtn.setAttribute('aria-pressed',false);resize();}
+  rig.position.x+=fp.x-hx;rig.position.z+=fp.z-hz;fp.gy+=(fpFloor(fp.x,fp.z)-fp.gy)*Math.min(1,dt*12);rig.position.y=fp.gy;
+  vr.help=Math.max(0,vr.help-dt);let show=false;                                                                                     // menu: bij de controller, naar het hoofd gericht, zodra de controller op ooghoogte komt
+  if(c&&(c.visible||vr.sim)){vrHead(vB);vA.setFromMatrixPosition(c.matrixWorld);vr.up=!vr.trig&&Math.hypot(vA.x-vB.x,vA.z-vB.z)<0.8&&vA.y-vB.y>(vr.up?-0.34:-0.24);show=vr.up||vr.help>0;if(show){vrPanel.position.set(vA.x,vA.y+0.15,vA.z);vrPanel.lookAt(vB);}}
+  vrPanel.visible=show;}
+function vrBegin(){if(!fp.on){setWalk(true);fp.x=VR_SPOTS[0][0];fp.z=VR_SPOTS[0][1];fp.yaw=VR_SPOTS[0][2];}vr.frames=0;vr.spot=0;vr.up=false;vr.prev=[];vrMenu();vr.place=[fp.x,fp.z,fp.yaw];rig.position.set(0,0,0);rig.rotation.set(0,0,0);cam.position.set(0,1.6,0);cam.rotation.set(0,0,0);}
+function vrEnd(){vrHead(vA);vB.set(0,0,-1).transformDirection(cam.matrixWorld);fp.x=vA.x;fp.z=vA.z;fp.yaw=Math.atan2(-vB.x,-vB.z);fp.pitch=0;fp.gy=fpFloor(fp.x,fp.z);rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrLine.visible=vrRing.visible=vrPanel.visible=false;vr.session=null;vr.sim=false;vrBtn.setAttribute('aria-pressed',false);resize();}
 if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vrBtn.hidden=!ok;}).catch(()=>{});   /* de knop verschijnt alleen waar de browser VR toelaat */
 vrBtn.addEventListener('click',()=>{if(vr.session){vr.session.end();return;}
   navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor']}).then(s=>{vrBegin();vr.session=s;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setSession(s);s.addEventListener('end',vrEnd);vrBtn.setAttribute('aria-pressed',true);})
@@ -903,7 +908,7 @@ vrBtn.addEventListener('click',()=>{if(vr.session){vr.session.end();return;}
 // proef zonder headset voor test/screenshot.py: een nagebootste rechter controller stuurt dezelfde vrStep aan
 const vrPad={axes:[0,0,0,0],buttons:[0,1,2,3,4,5].map(()=>({pressed:false}))};
 function vrSim(on){if(!on){if(vr.sim)vrEnd();ctrls[0].userData.src=null;return;}vrBegin();vr.sim=true;ctrls[0].userData.src={handedness:'right',gamepad:vrPad};ctrls[0].matrix.makeRotationX(-0.6).setPosition(0.2,1.15,-0.3);}
-window.__room={go,state,apply,setLayout,setVariant,setClad,setWalk,fp,renderer,scene,vr:{sim:vrSim,pad:vrPad,rig,cam,st:vr,head:()=>{vrHead(vA);return [vA.x,vA.y,vA.z];}}};
+window.__room={go,state,apply,setLayout,setVariant,setClad,setWalk,fp,renderer,scene,vr:{sim:vrSim,pad:vrPad,rig,cam,st:vr,ctrl:ctrls[0],menu:vrPanel,head:()=>{vrHead(vA);return [vA.x,vA.y,vA.z];}}};
 })();
 </script>
 </body>
