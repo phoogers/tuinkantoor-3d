@@ -126,6 +126,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       <button class="chip" data-l="wall" aria-pressed="false">Langs de tuinmuur</button>
     </div>
     <div class="grp"><span>Toon</span>
+      <button class="chip" data-t="ext" aria-pressed="false">Buitenkant</button>
       <button class="chip" data-t="stor" aria-pressed="false">Opbergen</button>
       <button class="chip" data-t="grill" aria-pressed="true">Grills</button>
       <button class="chip" data-t="rays" aria-pressed="false">Luisterlijnen</button>
@@ -357,7 +358,7 @@ td:first-child{font-weight:650;color:#ffd9a0}
     <li>Muren, hagen, vaste ramen en de boomstammen houden je tegen. Deuren staan in het model dicht maar je loopt erdoor, en door meubels loop je ook. De ooghoogtes en de loopsnelheid zijn aannames.</li>
     <li>In de woning kom je binnen langs het schuifraam van de keuken aan het terras, de keukendeur aan de tuin, de zijdeur of de voordeur. Je volgt er de vloerpeilen: de trappen brengen je naar het bureau en naar de slaapkamers. Een opstap van meer dan 40 cm houdt je tegen.</li>
     <li>De groep Posities zet je meteen op een plek. Zitposities (ogen op 1,10 m): de groene zetel in de zitput, de hoekzetel met zicht op de tv, twee stoelen aan de eettafel (de stoel aan de westkant aan de tuinzijde, en de stoel ertegenover; die tweede plaats is een aanname), de bureaustoel in het bureau en die in het tuinkantoor. Staanposities (ogen op 1,65 m): in de zitput, naast de spoelbak met zicht door de glazen deur op de tuin en het tuinkantoor, in de inkom, op het terras, in de tuin, in het tuinkantoor en in de voortuin. Je kijkt en loopt er verder zoals bij Rondlopen.</li>
-    <li>Een camerapositie kiezen of op Camera klikken brengt je terug naar het draaien en zoomen.</li>
+    <li>Een camerapositie kiezen of op Camera klikken brengt je terug naar het draaien en zoomen. De cameraposities Perceel, Woning en Tuinkantoor buiten zetten de buitenkant aan; de andere kijken in het tuinkantoor en zetten ze uit, zodat je door dak en gevels naar binnen kijkt. Met de knop Buitenkant, in de groepen Tuinkantoor en Woning en tuin, zet je ze zelf aan of uit.</li>
   </ul>
   <h3>VR-bril</h3>
   <ul>
@@ -1337,7 +1338,7 @@ const SPOTS={keuken:{x:10.77,z:25.46,yaw:0.31,sit:false},zetel:{x:5.25,z:29.61,y
 function goSpot(n){const s=SPOTS[n];setWalk(true);fp.x=s.x;fp.z=s.z;fp.yaw=s.yaw;fp.pitch=0;fp.gy=fpFloor(s.x,s.z);setSit(s.sit);fp.eye=fp.eyeTo;}
 function setWalk(on){if(on===fp.on)return;fp.on=on;anim=null;keys.clear();pts.clear();fp.look.clear();fp.stick=null;stickEl.hidden=true;
   walkBtn.setAttribute('aria-pressed',on);camBtn.setAttribute('aria-pressed',!on);sitBtn.hidden=!on;aimEl.hidden=!on;cv.style.cursor=on?'crosshair':'grab';
-  if(on){if(!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);apply();}
+  if(on){if(!state.ext){state.ext=true;extBtn(true);apply();}
     fp.hint0=hintEl.textContent;hintEl.textContent=matchMedia('(pointer:coarse)').matches?'Links slepen loopt · rechts slepen kijkt rond':'Klik in het beeld en kijk rond met de muis · WASD of ZQSD loopt · pijltjes lopen en draaien · Shift loopt snel · C zit of staat · Esc geeft de muis vrij';
     fp.x=cam.position.x;fp.z=cam.position.z;fp.yaw=o.th;for(let k=0;k<600&&fpHit(fp.x,fp.z);k++){const dx=tgt.x-fp.x,dz=tgt.z-fp.z,n=Math.hypot(dx,dz);if(n<0.05)break;fp.x+=dx/n*Math.min(0.15,n);fp.z+=dz/n*Math.min(0.15,n);}if(fpHit(fp.x,fp.z)){fp.x=W-0.9;fp.z=D/2;fp.yaw=Math.PI/2;}   /* je blijft staan waar de camera hing, met dezelfde kijkrichting. Hangt ze in een muur, haag of meubel, dan schuif je naar het draaipunt toe tot je vrij staat; lukt dat niet, dan sta je bij de inkomdeur van het tuinkantoor */
     fp.gy=fpFloor(fp.x,fp.z);{const h=cam.position.y-fp.gy,laag=h>0.6&&h<2.6;fp.pitch=laag?Math.max(-1.45,Math.min(1.45,o.ph-Math.PI/2)):0;setSit(laag&&Math.abs(h-FP_SIT)<0.2);fp.eye=laag?h:fp.eyeTo;}}   /* hing de camera op ooghoogte (je kwam uit de loopmodus), dan blijven ook kijkhoek en zit- of stahoogte; van hoog daal je naar ooghoogte en kijk je recht vooruit */
@@ -1359,9 +1360,11 @@ addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>key
 walkBtn.addEventListener('click',()=>{walkBtn.blur();setWalk(true);});camBtn.addEventListener('click',()=>{camBtn.blur();setWalk(false);});sitBtn.addEventListener('click',()=>{sitBtn.blur();setSit(fp.eyeTo===FP_EYE);});
 // knoppen
 document.getElementById('bar').addEventListener('click',e=>{const s=e.target.closest('[data-spot]');if(s){goSpot(s.dataset.spot);return;}const b=e.target.closest('[data-view]');if(!b)return;setWalk(false);
-  if((b.dataset.view==='buiten'||b.dataset.view==='perceel'||b.dataset.view==='woning')&&!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);apply();}go(b.dataset.view);});
+  {const bu=b.dataset.view==='buiten'||b.dataset.view==='perceel'||b.dataset.view==='woning';if(bu!==state.ext){state.ext=bu;extBtn(bu);apply();}}go(b.dataset.view);});   // Perceel, Woning en Tuinkantoor buiten zetten de buitenkant aan; de andere cameraposities kijken in het tuinkantoor en zetten ze uit, anders zie je alleen dak en gevels (de eigenaar miste dat, 19 december 2026)
+function extBtn(v){document.querySelectorAll('[data-t="ext"]').forEach(q=>q.setAttribute('aria-pressed',v));}   // de knop Buitenkant staat in de groepen Tuinkantoor en Woning en tuin: beide tonen dezelfde stand
 const state={lbS:false,lbV:false,lbO:false,ceilTop:true,ext:false,open:false,stor:false,grill:true,rays:false,at:false,beam:false,cinema:false,down:false,proj:false,lam:1,door:1,wood:0,rib:false,slat:2,blind:false,season:0,hour:12};
 function apply(){
+  extBtn(state.ext);   // beide knoppen Buitenkant volgen de stand, ook als iets anders dan de knop ze wijzigt
   const dl=sunApply();
   grills.forEach(m=>m.visible=state.grill);gExt.visible=state.ext;HTOP.forEach(m=>m.visible=!state.open);PROJ.forEach((l,i)=>l.forEach(g=>g.visible=!!pvOn(i+1)));DOORS.forEach((g,i)=>g.visible=i===state.door);BLND.forEach(k=>k.rotation.x=state.blind?-1.31:0);LAMS.forEach((k,i)=>k.rotation.y=state.slat===0?Math.PI/2:state.slat===1?0:i>3&&i<7?0:Math.PI/4);{const w=state.lam===2,hout=PWOOD[state.wood],t=w?null:hout;if(LAMM.map!==t){LAMM.map=t;LAMM.needsUpdate=true;}LAMM.color.set(w?0xf1efe9:0xc2b9b0);PWM.forEach(m=>{if(m.map!==hout){m.map=hout;m.needsUpdate=true;}});PWSM.color.set(state.wood?0x8f7a5e:0x1f1610);RIBG.visible=state.rib;}   /* witte lamellen zonder houttextuur */LEDL.forEach(l=>l.intensity=dl<0.5&&state.ext&&(state.proj||l.userData.all)?l.userData.s:0);if(GLOW){GLOW.material.opacity=(1-dl)*0.85;GLOW.visible=dl<0.98;}{const on=dl<0.5;GLO.forEach(q=>{const a=q.lamp?(on?q.n:0):q.d+(q.n-q.d)*(1-dl);q.k.material.opacity=a;q.k.visible=a>0.01&&!(q.top&&state.open);});LMP.forEach(q=>q[0].color.setHex(on?q[1]:q[2]));}   /* lampen en hun schijnsel branden samen met de ledstrips zodra het donker wordt; de ledstrip boven de keukenkasten brandt altijd */dayPanels.forEach(m=>m.visible=!state.ext);skyMat.color.setHex(0x0c1220).lerp(C_SKY,dl);lbExt.forEach(l=>l.hide=!state.ext);stor.visible=state.stor;lbStor.forEach(l=>l.hide=!state.stor);rays.visible=state.rays;const A=variant==='A';beamA.visible=state.beam&&A;beamB.visible=state.beam&&!A&&!state.down;
   gScrA.visible=gCabA.visible=gPjA.visible=A;gCabB.visible=!A;gScrB.visible=!A&&!state.down;lbUst.hide=state.down;
@@ -1373,8 +1376,8 @@ function apply(){
   cove.intensity=state.cinema?0.5:0.25;glass.color.setHex(0x1c2733).lerp(C_GLS,dl);lampWhite.color.set(state.cinema?0x3a3731:0xfff1d6);lampSky.color.set(state.cinema?0x26323d:0xa9d6ff);lampGlow.opacity=state.cinema?0:0.35;led.color.set(state.cinema?0xffb866:0xffd9a0);
   scene.background.setHex(0x0b0c0e).lerp(C_BG,dl);
 }
-document.getElementById('bar').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const k=b.dataset.t;state[k]=!state[k];b.setAttribute('aria-pressed',state[k]);if(k==='cinema')setHour(state.cinema?0:12,true);   /* cinemastand aan zet de klok op middernacht, uit op 12 uur */
-  if(k==='open'&&state.open&&!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);}apply();});   // de woning zonder dak tonen zet ook de buitenkant aan
+document.getElementById('bar').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const k=b.dataset.t;state[k]=!state[k];document.querySelectorAll('[data-t="'+k+'"]').forEach(q=>q.setAttribute('aria-pressed',state[k]));if(k==='cinema')setHour(state.cinema?0:12,true);   /* cinemastand aan zet de klok op middernacht, uit op 12 uur */
+  if(k==='open'&&state.open&&!state.ext){state.ext=true;extBtn(true);}apply();});   // de woning zonder dak tonen zet ook de buitenkant aan
 const Q=-Math.PI/2, LAY={
   cinema:{c:[[3.05,EAR.z-0.71,0],[3.05,EAR.z,0],[3.05,EAR.z+0.71,0]],t:[2.0,EAR.z],rug:[2.75,EAR.z,0]},
   nook:{c:[[1.10,D-0.47,Q],[1.90,D-0.47,Q],[2.82,2.45,0]],t:[1.72,2.25],rug:[1.9,2.45,Math.PI/2]},
@@ -1398,7 +1401,7 @@ function setClad(n){const c=CLAD[n];if(!c.tex){c.tex=WTEX(Object.assign({tw:CLW,
   cladIM.instanceColor.needsUpdate=true;cladRec.color.copy(rel(c.r));document.querySelectorAll('#cladrow [data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===n));}
 setClad('toffee');
 document.getElementById('cladrow').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;setClad(b.dataset.c);
-  if(!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);apply();}});
+  if(!state.ext){state.ext=true;extBtn(true);apply();}});
 if(matchMedia('(pointer:coarse)').matches)document.getElementById('hint').textContent='1 vinger draait · 2 vingers verschuiven en zoomen';
 const sheet=document.getElementById('sheet'), ib=document.getElementById('infoBtn');
 function setSheet(v){sheet.classList.toggle('open',v);ib.setAttribute('aria-expanded',v);}
@@ -1421,13 +1424,13 @@ function frameLoop(now){const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));las
       l.e.style.display=vis?'':'none';if(vis){l.e.style.left=((v3.x+1)/2*w)+'px';l.e.style.top=((1-v3.y)/2*h)+'px';}}}
 }   /* setAnimationLoop in plaats van requestAnimationFrame: in VR levert de headset de beelden aan */
 renderer.setAnimationLoop(frameLoop);
-function setProj(on){state.proj=!!on;{const sw=document.getElementById('projSw');sw.setAttribute('aria-checked',state.proj);sw.lastElementChild.textContent=state.proj?'aan · inkom en zitput zoals het ontwerp':'uit · bestaande toestand';document.querySelectorAll('#panelPrj .opt .chip').forEach(b=>b.disabled=!state.proj);}if(!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);}apply();}   // inkom en zitput: bestaande toestand of Project 2026. Toont ook de woning
+function setProj(on){state.proj=!!on;{const sw=document.getElementById('projSw');sw.setAttribute('aria-checked',state.proj);sw.lastElementChild.textContent=state.proj?'aan · inkom en zitput zoals het ontwerp':'uit · bestaande toestand';document.querySelectorAll('#panelPrj .opt .chip').forEach(b=>b.disabled=!state.proj);}if(!state.ext){state.ext=true;extBtn(true);}apply();}   // inkom en zitput: bestaande toestand of Project 2026. Toont ook de woning
 document.getElementById('projSw').addEventListener('click',()=>setProj(!state.proj));   // hoofdschakelaar van Project 2026: uit is de bestaande toestand, en dan zijn de keuzes eronder niet te kiezen
-function setLam(on){state.lam=+on||0;document.querySelectorAll('#lamrow [data-m]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===state.lam));if(!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);}apply();}   // rand tussen leefruimte en zitput: 0 de bestaande balustrade, 1 de houten lamellen van het ontwerp, 2 dezelfde lamellen in het wit, 3 geen afsluiting maar planten
+function setLam(on){state.lam=+on||0;document.querySelectorAll('#lamrow [data-m]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===state.lam));if(!state.ext){state.ext=true;extBtn(true);}apply();}   // rand tussen leefruimte en zitput: 0 de bestaande balustrade, 1 de houten lamellen van het ontwerp, 2 dezelfde lamellen in het wit, 3 geen afsluiting maar planten
 document.getElementById('lamrow').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setLam(+b.dataset.m);});
 function setSlat(i){state.slat=+i||0;document.querySelectorAll('#slatrow [data-s]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===state.slat));if(!state.lam||state.lam===3)setLam(1);else apply();}   // stand van de lamellen: 0 allemaal open (dwars), 1 allemaal gesloten, 2 gemengd (de drie middelste dicht, de rest op 45 graden). Zet de houten lamellen aan als de balustrade nog gekozen is
 document.getElementById('slatrow').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSlat(b.dataset.s);});
-function setBlind(on){state.blind=!!+on;document.querySelectorAll('#blindrow [data-b]').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.b===state.blind));if(!state.ext){state.ext=true;document.querySelector('[data-t="ext"]').setAttribute('aria-pressed',true);}apply();}   // houten jaloezie voor het voorraam van de zitput: open (lamellen vlak) of gesloten (gekanteld, 75 graden)
+function setBlind(on){state.blind=!!+on;document.querySelectorAll('#blindrow [data-b]').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.b===state.blind));if(!state.ext){state.ext=true;extBtn(true);}apply();}   // houten jaloezie voor het voorraam van de zitput: open (lamellen vlak) of gesloten (gekanteld, 75 graden)
 document.getElementById('blindrow').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)setBlind(b.dataset.b);});
 const DOORN=['klaar glas','rookglas','mat glas','hout vlak','hout geribbeld'];function setWood(i){state.wood=+i?1:0;document.querySelectorAll('#woodrow [data-w]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===state.wood));if(!state.proj)setProj(true);else apply();}   // houtsoort van het maatwerk van Project 2026: 0 gerookte notelaar, 1 licht eik
 function setRib(on){state.rib=!!+on;document.querySelectorAll('#ribrow [data-r]').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.r===state.rib));if(!state.proj)setProj(true);else apply();}   // onderste lades van de opbergwand in de zitput: vlak of geribbeld
