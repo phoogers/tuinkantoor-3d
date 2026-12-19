@@ -82,10 +82,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 </style>
 <div id="bar">
   <div class="panel" id="panelPos" role="group" aria-label="Posities" hidden>
-    <div class="grp"><span>Kijkposities</span>
+    <div class="grp" id="spotsZit"><span>Zitposities</span>
       <button class="chip" data-spot="putzetel">Zitput (groene zetel)</button>
-      <button class="chip" data-spot="zitput">Zitput</button>
       <button class="chip" data-spot="zetel">Woonkamer (zetel)</button>
+      <button class="chip" data-spot="eetpeter">Eettafel Peter</button>
+      <button class="chip" data-spot="eettinne">Eettafel Tinne</button>
+      <button class="chip" data-spot="bureau">Bureau</button>
+      <button class="chip" data-spot="bureautk">Bureau tuinkantoor</button>
+    </div>
+    <div class="grp" id="spotsSta"><span>Staanposities</span>
+      <button class="chip" data-spot="zitput">Zitput</button>
       <button class="chip" data-spot="keuken">Keuken (spoelbak)</button>
       <button class="chip" data-spot="inkom">Inkom</button>
       <button class="chip" data-spot="terras">Terras</button>
@@ -104,7 +110,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
       <button class="chip" data-view="back">Achterwand</button>
       <button class="chip" data-view="berging">Berging</button>
     </div>
-    <p class="pnote">Een kijkpositie zet je op die plek in de modus Rondlopen. Een camerapositie toont een vast overzicht in de modus Camera.</p>
+    <p class="pnote">Een zit- of staanpositie zet je op die plek in de modus Rondlopen, met de ogen op 1,10 m of op 1,65 m. Een camerapositie toont een vast overzicht in de modus Camera.</p>
   </div>
   <div class="panel" id="panelTk" role="group" aria-label="Tuinkantoor" hidden>
     <div class="grp" id="variants"><span>Scherm</span>
@@ -335,7 +341,7 @@ td:first-child{font-weight:650;color:#ffd9a0}
   <h3>Navigeren</h3>
   <ul>
     <li>De pagina opent zittend in de groene zetel van de zitput, in de loopmodus. Voor het tuinkantoor kies je een standpunt in de groep Tuinkantoor en zet je daar zo nodig Buitenkant uit om naar binnen te kijken.</li>
-    <li>Onderaan staat één rij. Posities, Tuinkantoor, Project 2026, Woning en tuin, Zon en Film zijn groepen: een klik toont de knoppen van die groep, nog een klik verbergt ze. Onder Posities staan de kijkposities (ze zetten je op een plek in de modus Rondlopen) en de cameraposities (vaste overzichten in de modus Camera). Onder Tuinkantoor zitten de schermvarianten, de zetelopstellingen, de labels en de gevelkleur. Onder Project 2026 zit alles van de verbouwing van inkom en zitput. Onder Woning en tuin zitten de buitenkant, de woning zonder dak en de lamellen van het raam van de zitput. Onder Zon kies je seizoen en uur. Cinemastand, de modus (Rondlopen of Camera) en VR gelden overal en staan er altijd naast.</li>
+    <li>Onderaan staat één rij. Posities, Tuinkantoor, Project 2026, Woning en tuin, Zon en Film zijn groepen: een klik toont de knoppen van die groep, nog een klik verbergt ze. Onder Posities staan de zitposities en de staanposities (ze zetten je op een plek in de modus Rondlopen) en de cameraposities (vaste overzichten in de modus Camera). Onder Tuinkantoor zitten de schermvarianten, de zetelopstellingen, de labels en de gevelkleur. Onder Project 2026 zit alles van de verbouwing van inkom en zitput. Onder Woning en tuin zitten de buitenkant, de woning zonder dak en de lamellen van het raam van de zitput. Onder Zon kies je seizoen en uur. Cinemastand, de modus (Rondlopen of Camera) en VR gelden overal en staan er altijd naast.</li>
     <li>Muis: slepen draait, Shift of rechtsklik + slepen verschuift het beeld, scrollen zoomt.</li>
     <li>Aanraakscherm: één vinger draait, twee vingers verschuiven en zoomen.</li>
     <li>Dubbelklik op een punt om daar het draaipunt te leggen.</li>
@@ -350,7 +356,7 @@ td:first-child{font-weight:650;color:#ffd9a0}
     <li>Met C of de knop Zithoogte wissel je tussen staan en zitten (ogen op 1,10 m), handig om het beeld vanuit een zetel te beoordelen.</li>
     <li>Muren, hagen, vaste ramen en de boomstammen houden je tegen. Deuren staan in het model dicht maar je loopt erdoor, en door meubels loop je ook. De ooghoogtes en de loopsnelheid zijn aannames.</li>
     <li>In de woning kom je binnen langs het schuifraam van de keuken aan het terras, de keukendeur aan de tuin, de zijdeur of de voordeur. Je volgt er de vloerpeilen: de trappen brengen je naar het bureau en naar de slaapkamers. Een opstap van meer dan 40 cm houdt je tegen.</li>
-    <li>De kijkposities in de groep Posities zetten je meteen op een plek: in de zitput (staand of zittend in de groene zetel), op de hoekzetel met zicht op de tv, naast de spoelbak met zicht door de glazen deur op de tuin en het tuinkantoor, in de inkom, op het terras, in de tuin, in het tuinkantoor en in de voortuin. Je kijkt en loopt er verder zoals bij Rondlopen.</li>
+    <li>De groep Posities zet je meteen op een plek. Zitposities (ogen op 1,10 m): de groene zetel in de zitput, de hoekzetel met zicht op de tv, twee stoelen aan de eettafel (de stoel aan de westkant aan de tuinzijde, en de stoel ertegenover; die tweede plaats is een aanname), de bureaustoel in het bureau en die in het tuinkantoor. Staanposities (ogen op 1,65 m): in de zitput, naast de spoelbak met zicht door de glazen deur op de tuin en het tuinkantoor, in de inkom, op het terras, in de tuin, in het tuinkantoor en in de voortuin. Je kijkt en loopt er verder zoals bij Rondlopen.</li>
     <li>Een camerapositie kiezen of op Camera klikken brengt je terug naar het draaien en zoomen.</li>
   </ul>
   <h3>VR-bril</h3>
@@ -1327,7 +1333,7 @@ function fpStep(dt){let f=0,s=0;
   fp.eye+=(fp.eyeTo-fp.eye)*Math.min(1,dt*10);fp.gy+=(fpFloor(fp.x,fp.z)-fp.gy)*Math.min(1,dt*12);cam.position.set(fp.x,fp.gy+fp.eye,fp.z);cam.rotation.order='YXZ';cam.rotation.set(fp.pitch,fp.yaw,0);}
 function setSit(v){fp.eyeTo=v?FP_SIT:FP_EYE;sitBtn.setAttribute('aria-pressed',v);}
 // kijkposities in eerste persoon in de woning: staand naast de spoelbak met de blik door de glazen deur naar de tuin en het tuinkantoor, en zittend op de hoekzetel met de blik naar de tv. De plaatsen volgen de keuken en de meubels (zetel van de foto's geschat).
-const SPOTS={keuken:{x:10.77,z:25.46,yaw:0.31,sit:false},zetel:{x:5.25,z:29.61,yaw:Math.PI/2,sit:true},zitput:{x:1.55,z:35.86,yaw:-0.62,sit:false},putzetel:{x:0.578,z:35.623,yaw:-1.222,sit:true},inkom:{x:6.55,z:35.76,yaw:0.55,sit:false},terras:{x:4.45,z:24.06,yaw:Math.PI/2,sit:false},tuin:{x:7.5,z:12,yaw:Math.PI,sit:false},tuinkantoor:{x:W-0.9,z:D/2,yaw:Math.PI/2,sit:false},voortuin:{x:6.4,z:42.5,yaw:0,sit:false}};
+const SPOTS={keuken:{x:10.77,z:25.46,yaw:0.31,sit:false},zetel:{x:5.25,z:29.61,yaw:Math.PI/2,sit:true},zitput:{x:1.55,z:35.86,yaw:-0.62,sit:false},putzetel:{x:0.578,z:35.623,yaw:-1.222,sit:true},inkom:{x:6.55,z:35.76,yaw:0.55,sit:false},terras:{x:4.45,z:24.06,yaw:Math.PI/2,sit:false},tuin:{x:7.5,z:12,yaw:Math.PI,sit:false},tuinkantoor:{x:W-0.9,z:D/2,yaw:Math.PI/2,sit:false},voortuin:{x:6.4,z:42.5,yaw:0,sit:false},eetpeter:{x:7.17,z:24.16,yaw:-Math.PI/2,sit:true},eettinne:{x:8.25,z:24.16,yaw:Math.PI/2,sit:true},bureau:{x:0.87,z:28.59,yaw:Math.PI/2,sit:true},bureautk:{x:4.40,z:1.02,yaw:0,sit:true}};   // zitposities aan de eettafel (stoel aan de westkant, tuinzijde, en de stoel ertegenover: die tweede plaats is een aanname), op de bureaustoel van het bureau en op die van het tuinkantoor
 function goSpot(n){const s=SPOTS[n];setWalk(true);fp.x=s.x;fp.z=s.z;fp.yaw=s.yaw;fp.pitch=0;fp.gy=fpFloor(s.x,s.z);setSit(s.sit);fp.eye=fp.eyeTo;}
 function setWalk(on){if(on===fp.on)return;fp.on=on;anim=null;keys.clear();pts.clear();fp.look.clear();fp.stick=null;stickEl.hidden=true;
   walkBtn.setAttribute('aria-pressed',on);camBtn.setAttribute('aria-pressed',!on);sitBtn.hidden=!on;aimEl.hidden=!on;cv.style.cursor=on?'crosshair':'grab';
@@ -1460,8 +1466,8 @@ else{filmLoad(FILM_STD,FILM_STD,false);film.quiet=true;filmMsg.textContent=FILM_
 // VR (WebXR) voor een headset zoals de Meta Quest 3, volledig te bedienen met de rechter controller. De camera hangt in een groep (rig): de headset bepaalt de plaats van de camera binnen de rig, lopen en draaien verplaatsen de rig.
 // Stick vooruit en achteruit loopt in de kijkrichting, stick opzij draait vloeiend, trekker toont een boog en springt bij loslaten, greep loopt sneller, A wisselt de cinemastand, B opent of sluit het lasermenu (plekken en keuzes, aanwijzen met de straal en kiezen met de trekker). Het hulpkaartje met de knoppen verschijnt als de controller op ooghoogte komt, of 8 seconden na een druk op de stick.
 const rig=new THREE.Group();scene.add(rig);rig.add(cam);renderer.xr.enabled=true;const VR_SCALE=1.4,VR_NEAR=0.10,CAM_NEAR=cam.near;if(renderer.xr.setFramebufferScaleFactor)renderer.xr.setFramebufferScaleFactor(VR_SCALE);
-const VR_RUN=3.0, VR_SPOTS=[[W-0.9,D/2,Math.PI/2],[7.5,12,Math.PI],[SPOTS.zetel.x,SPOTS.zetel.z,SPOTS.zetel.yaw],[SPOTS.keuken.x,SPOTS.keuken.z,SPOTS.keuken.yaw],[2.0,33.4,Math.PI],[6.4,42.5,0],[SPOTS.putzetel.x,SPOTS.putzetel.z,SPOTS.putzetel.yaw],[SPOTS.inkom.x,SPOTS.inkom.z,SPOTS.inkom.yaw],[4.45,24.06,Math.PI/2]];   // tuinkantoor, tuin, woonkamer (zetel), keuken (spoelbak), zitput, voortuin: [x, z, kijkrichting]. Loopsnelheid met de greep in m/s (aanname)
-const VR_TURN=1.6, VR_NAMES=['Tuinkantoor','Tuin','Woonkamer','Keuken','Zitput','Voortuin','Zitput (zetel)','Inkom','Terras'];   // draaisnelheid in rad/s bij volle uitslag van de stick (aanname), en de namen van VR_SPOTS
+const VR_RUN=3.0, VR_SPOTS=[[W-0.9,D/2,Math.PI/2],[7.5,12,Math.PI],[SPOTS.zetel.x,SPOTS.zetel.z,SPOTS.zetel.yaw],[SPOTS.keuken.x,SPOTS.keuken.z,SPOTS.keuken.yaw],[2.0,33.4,Math.PI],[6.4,42.5,0],[SPOTS.putzetel.x,SPOTS.putzetel.z,SPOTS.putzetel.yaw],[SPOTS.inkom.x,SPOTS.inkom.z,SPOTS.inkom.yaw],[4.45,24.06,Math.PI/2]].concat(['bureau','bureautk','eetpeter','eettinne'].map(n=>[SPOTS[n].x,SPOTS[n].z,SPOTS[n].yaw]));   // tuinkantoor, tuin, woonkamer (zetel), keuken (spoelbak), zitput, voortuin: [x, z, kijkrichting]. Loopsnelheid met de greep in m/s (aanname)
+const VR_TURN=1.6, VR_NAMES=['Tuinkantoor','Tuin','Woonkamer','Keuken','Zitput','Voortuin','Zitput (zetel)','Inkom','Terras','Bureau','Bureau tuinkantoor','Eettafel Peter','Eettafel Tinne'];   // draaisnelheid in rad/s bij volle uitslag van de stick (aanname), en de namen van VR_SPOTS
 const vr={session:null,sim:false,frames:0,place:null,prev:[],trig:false,up:false,aim:null,help:0,open:false,hot:-1,hold:false,onWin:false,dirty:false,tab:0}, vA=new THREE.Vector3(), vB=new THREE.Vector3(), vC=new THREE.Vector3(), vD=new THREE.Vector3(), vE=new THREE.Vector3(), noHit=o=>{o.raycast=()=>{};return o;};
 const vrBtn=document.getElementById('vrBtn'), ARC_N=40, arcGeo=new THREE.BufferGeometry();arcGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(ARC_N*3),3));
 const arcMat=new THREE.LineBasicMaterial({color:0xf3b45a}), vrLine=noHit(new THREE.Line(arcGeo,arcMat));vrLine.frustumCulled=false;vrLine.visible=false;scene.add(vrLine);
@@ -1481,7 +1487,7 @@ const vrChip=(k,sel,t)=>{const e=document.querySelector(sel);return [k,t||e.text
 vrTile('cinema',-1,560,22,210,56,'Cinemastand',()=>document.querySelector('[data-t="cinema"]').click(),()=>state.cinema);
 vrTile('uit',-1,782,22,206,56,'VR verlaten',()=>setTimeout(()=>{if(vr.session)vr.session.end();else vrSim(false);},0),null,true);
 VR_TABS.forEach((t,i)=>{vrTile('tab:'+i,-1,36+i*160,96,152,64,t,()=>{vr.tab=i;},()=>vr.tab===i);VR_TILES[VR_TILES.length-1].isTab=true;});
-VR_HEADS.push({tab:0,x:36,y:RY(0)-10,t:'GA NAAR'});VR_NAMES.forEach((t,i)=>vrTile('spot:'+i,0,36+(i%3)*323,RY(0)+Math.floor(i/3)*100,306,84,t,()=>{const q=VR_SPOTS[i];vr.place=[q[0],q[1],q[2],1];},null,true));
+VR_HEADS.push({tab:0,x:36,y:RY(0)-10,t:'GA NAAR'});VR_NAMES.forEach((t,i)=>vrTile('spot:'+i,0,36+(i%4)*241,RY(0)+Math.floor(i/4)*100,229,84,t,()=>{const q=VR_SPOTS[i];vr.place=[q[0],q[1],q[2],1];},null,true));
 vrRow(1,RY(0),'SCHERM',[vrChip('var:A','#variants [data-v="A"]'),vrChip('var:B','#variants [data-v="B"]')]);
 vrRow(1,RY(1),'DOEK EN BUNDEL',[vrChip('at','[data-t="at"]'),vrChip('down','[data-t="down"]'),vrChip('beam','[data-t="beam"]')]);
 vrRow(1,RY(2),'ZETELS',['cinema','nook','wall'].map(n=>vrChip('lay:'+n,'#seats [data-l="'+n+'"]')));
