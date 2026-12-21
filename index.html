@@ -2608,7 +2608,7 @@ const TOUR_S=[
    if(!state.buren){state.buren=true;apply();}setHour(tourSun()[0]-0.25);},
   tick:f=>{const s=tourSun();tourHour(s[0]-0.25+(s[1]-s[0]+0.4)*Math.min(1,f/0.92));
    if(TOUR.pc&&!TOUR.fl&&(TOUR.fy===null||Math.abs(fp.yaw-TOUR.fy)<1e-6)){const q=sunAt(state.season,state.hour);fp.yaw=Math.PI+0.5*(167-q.az*180/Math.PI)*Math.PI/180;TOUR.fy=fp.yaw;}},   /* op de computer draait het beeld half mee met de zon (het beeld is smaller dan in de bril), tot de bezoeker zelf sleept */
-  a:[[0.62,()=>{state.buren=false;apply();}],[0.74,()=>{state.buren=true;apply();}]],
+  a:[],
   v:'Welkom bij Project TS3. Je kijkt neer op het perceel: twintig meter breed en drieënzestig meter diep, met vooraan de woning en achteraan in de tuin het nieuwe tuinkantoor. Het model ligt precies op zijn plaats en in de juiste richting, met de kadasterkaart als basis. Daardoor kan het de zon echt narekenen. Kijk maar: van zonsopgang tot zonsondergang schuiven de schaduwen van de woning, de hagen en de bomen over de tuin. Ook de buren staan erin, met hun echte omtrek en hoogte uit de kaarten van de Vlaamse overheid.'},
  {k:'terras',t:'Het zonneterras',s:'Vorm, materiaal en plaats van het zonneterras zijn vrij te kiezen.',p:()=>[8.6,12.5,Math.atan2(0.3,9.6),5],   /* vogelperspectief: 5 m boven het gras, ten zuiden van het terras */
   set:()=>{setSunsi(STATE0.sunsi);tourDay();setTerV('huidig');setTerM(STATE0.terM);},
