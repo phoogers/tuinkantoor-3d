@@ -20,7 +20,7 @@ input[type=range]{accent-color:var(--on)}
 
 <style>
 #stage{position:fixed;inset:0}
-#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lb{position:absolute;transform:translate(-50%,-50%);padding:2px 6px;border-radius:9px;background:rgba(15,17,20,.82);border:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
 .lb.s{color:#ffd9a0}.lb.c{color:#a9d4ff}.lb.o{color:#d6dbe2;font-weight:500}
@@ -674,7 +674,7 @@ td:first-child{font-weight:650;color:#ffd9a0}
 </section>
 <section id="sheet" aria-label="Uitleg">
   <header><h2>Uitleg</h2><button id="closeBtn">Sluiten</button></header>
-  <div id="versie"><!--versie:begin--><b>Gepubliceerd op <time datetime="2026-12-23T19:03:53+01:00">woensdag 23 december 2026 om 19.03.53 uur</time></b><span>81 nieuwe objecten in het menu Object toevoegen, en van de picknicktafel kies je maat, frame en hout</span><small>Versie 060932f</small><!--versie:end--></div>   <!-- tools/pages.py vult hier bij elke publicatie het tijdstip en de beschrijving in (vraag van de eigenaar, 23 december 2026) -->
+  <div id="versie"><!--versie:begin--><b>Gepubliceerd op <time datetime="2026-12-23T19:42:23+01:00">woensdag 23 december 2026 om 19.42.23 uur</time></b><span>Op een telefoon open je Object toevoegen door je vinger even stil te houden op de plek waar het moet komen</span><small>Versie 0166d5a</small><!--versie:end--></div>   <!-- tools/pages.py vult hier bij elke publicatie het tijdstip en de beschrijving in (vraag van de eigenaar, 23 december 2026) -->
   <dl id="kort">
     <dt>Ergens naartoe</dt><dd>Kies een ruimte, bijvoorbeeld Zitput of Woonkamer: bovenaan in dat menu staan haar posities. Overzichten van het huis staan in Woning en tuin.</dd>
     <dt>Rondlopen</dt><dd><span class="muis">Klik in het beeld en beweeg de muis om rond te kijken; Esc geeft de muis vrij. Lopen: ZQSD, WASD of de pijltjes, sneller met Shift. C: zitten of staan.</span><span class="vinger">Sleep op de linkerhelft van het beeld om te lopen, op de rechterhelft om rond te kijken.</span></dd>
@@ -6862,9 +6862,12 @@ function pan(dx,dy){const k=2*o.r*Math.tan(cam.fov*Math.PI/360)/stage.clientHeig
   tgt.addScaledVector(vR,-dx*k).addScaledVector(vU,dy*k);if(tgt.y<0)tgt.y=0;}
 function walk(f,r,u){vF.set(-Math.sin(o.th),0,-Math.cos(o.th));vR.set(Math.cos(o.th),0,-Math.sin(o.th));const st=Math.max(0.05,o.r*0.04);
   tgt.addScaledVector(vF,f*st).addScaledVector(vR,r*st);tgt.y=Math.max(0,tgt.y+u*st);}
-cv.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='touch')omOpen(e.clientX,e.clientY);});   /* lang drukken met een vinger */
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='touch'&&!OM.open&&LD.n.size<2){ldUit();omOpen(e.clientX,e.clientY);}});   /* lang drukken met een vinger, waar de browser dat zelf meldt (Android) */
+/* Safari op een iPhone of iPad meldt lang drukken niet: de pagina meet het zelf, met een vinger die 0,55 s op zijn plaats blijft (10 px speling). Een tweede vinger, schuiven, of een druk op een teken, een deur of een te verslepen object telt niet */
+const LD={n:new Set(),t:0,id:null,x:0,y:0},ldUit=()=>{clearTimeout(LD.t);LD.t=0;},ldAan=e=>{ldUit();if(e.pointerType!=='touch'||LD.n.size!==1)return;LD.id=e.pointerId;LD.x=e.clientX;LD.y=e.clientY;LD.t=setTimeout(()=>{LD.t=0;if(OM.open)return;up({pointerId:LD.id});const s=getSelection();if(s)s.removeAllRanges();omOpen(LD.x,LD.y);},550);};
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;if(e.isPrimary)LD.n.clear();LD.n.add(e.pointerId);ldUit();},true);cv.addEventListener('pointermove',e=>{if(LD.t&&e.pointerId===LD.id&&Math.hypot(e.clientX-LD.x,e.clientY-LD.y)>10)ldUit();},true);['pointerup','pointercancel'].forEach(k=>cv.addEventListener(k,e=>{LD.n.delete(e.pointerId);if(e.pointerType==='touch')ldUit();},true));
 let omD=null;cv.addEventListener('pointerdown',e=>{omD=e.pointerType==='mouse'&&e.button===2?{t:performance.now(),d:0}:null;if(typeof OM!=='undefined'&&OM.open)omSluit();},true);cv.addEventListener('pointermove',e=>{if(omD)omD.d+=Math.abs(e.movementX||0)+Math.abs(e.movementY||0);},true);cv.addEventListener('pointerup',e=>{const q=omD;omD=null;if(q&&e.button===2&&q.d<8&&performance.now()-q.t<700)omOpen(e.clientX,e.clientY);},true);   /* rechtsklikken zonder slepen opent het menu Object toevoegen; rechts slepen blijft verschuiven */
-cv.addEventListener('pointerdown',e=>{if(hsDown(e)||deurDown(e)||movDown(e))return;if(fp.on){if(!(e.pointerType==='mouse'&&e.button===2))fpDown(e);return;}cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});anim=null;pinch=0;mid=null;
+cv.addEventListener('pointerdown',e=>{if(hsDown(e)||deurDown(e)||movDown(e))return;ldAan(e);if(fp.on){if(!(e.pointerType==='mouse'&&e.button===2))fpDown(e);return;}cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});anim=null;pinch=0;mid=null;
   panMode=e.pointerType==='mouse'&&(e.button===2||e.button===1||e.shiftKey||e.ctrlKey||e.metaKey);cv.style.cursor=panMode?'move':'grabbing';});
 cv.addEventListener('pointermove',e=>{DEUR.n=[e.clientX,e.clientY];if(hsMove(e)||movMove(e))return;if(fp.on){fpPtr(e);return;}const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
   if(pts.size===1){if(panMode)pan(dx,dy);else{o.th-=dx*0.006;o.ph=clampPh(o.ph-dy*0.006);}}
