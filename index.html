@@ -638,6 +638,7 @@ body.studio #bar,body.studio #top,body.studio #labels,body.studio #fps,body.stud
 #sheet header,#ap header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;margin:0 -14px 8px;padding:12px 14px;border-bottom:1px solid var(--line);background:#191c21}
 #sheet details{border-bottom:1px solid var(--line)}#sheet summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;font-size:14px;font-weight:650}#sheet summary::-webkit-details-marker{display:none}#sheet summary:hover{color:var(--acc)}#sheet details>:last-child{margin-bottom:14px}
 #kort{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;margin:4px 0 14px;font-size:13.5px}#kort dt{font-weight:650;color:#ffd9a0}#kort dd{margin:0;color:#d5d9df}.vinger{display:none}@media (pointer:coarse){.muis{display:none}.vinger{display:inline}}
+#versie{margin:4px 0 14px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.045);font-size:13px;line-height:1.45}#versie b,#versie span{display:block}#versie span{color:#d5d9df}#versie small{color:var(--mute);font-size:12px}
 #sheet h2,#ap h2{margin:0;font-size:16px;flex:1}
 #closeBtn{border:1px solid var(--line);background:transparent;border-radius:9px;padding:6px 11px;font-size:13px}
 #sheet h3,#ap h3{font-size:13px;margin:16px 0 6px;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
@@ -667,6 +668,7 @@ td:first-child{font-weight:650;color:#ffd9a0}
 </section>
 <section id="sheet" aria-label="Uitleg">
   <header><h2>Uitleg</h2><button id="closeBtn">Sluiten</button></header>
+  <div id="versie"><!--versie:begin--><b>Gepubliceerd op <time datetime="2026-12-23T11:53:37+01:00">woensdag 23 december 2026 om 11.53.37 uur</time></b><span>Foto&#x27;s op een iPhone: oorzaak van de crash aangepakt, en de versie staat nu in de Uitleg</span><small>Versie d5907c6</small><!--versie:end--></div>   <!-- tools/pages.py vult hier bij elke publicatie het tijdstip en de beschrijving in (vraag van de eigenaar, 23 december 2026) -->
   <dl id="kort">
     <dt>Ergens naartoe</dt><dd>Kies een ruimte, bijvoorbeeld Zitput of Woonkamer: bovenaan in dat menu staan haar posities. Overzichten van het huis staan in Woning en tuin.</dd>
     <dt>Rondlopen</dt><dd><span class="muis">Klik in het beeld en beweeg de muis om rond te kijken; Esc geeft de muis vrij. Lopen: ZQSD, WASD of de pijltjes, sneller met Shift. C: zitten of staan.</span><span class="vinger">Sleep op de linkerhelft van het beeld om te lopen, op de rechterhelft om rond te kijken.</span></dd>
