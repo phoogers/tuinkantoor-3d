@@ -8,7 +8,7 @@
 <meta name="description" content="Interactief 3D-model van een tuinkantoor met home cinema, de tuin en de woning.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b1430">
-<!-- Landingspagina (vraag van de eigenaar, 24 december 2026). Het model zelf is model.html. De galerij wordt geschreven door tools/galerij.py: wijzig ze daar. -->
+<!-- Landingspagina (vraag van de eigenaar, 24 december 2026). Het model zelf is model.html. De galerij wordt geschreven door tools/galerij.py: wijzig ze daar. Alle foto's staan in fotos.html. -->
 <style>
 :root{--nacht:#080e1f;--ink:#f4f1ea;--stil:#aab3c6;--amber:#f6bd74;--rand:max(clamp(22px,4.2vw,72px),env(safe-area-inset-left));color-scheme:dark}
 *{box-sizing:border-box}
@@ -38,7 +38,8 @@ h1{font-size:clamp(44px,6.4vw,92px);font-weight:300;letter-spacing:-.015em;line-
 #galerij img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
 #galerij span{position:absolute;inset:auto 0 0;padding:44px 18px 13px;background:linear-gradient(to top,rgba(6,10,22,.78),rgba(6,10,22,0));font-size:16px}
 @media (hover:hover){#galerij a:hover img{transform:scale(1.025)}}
-#bron{padding:18px var(--rand) 0;color:var(--stil);font-size:15px}
+#meer{padding:20px var(--rand) 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 32px}#meer p{color:var(--stil);font-size:15px}
+#meer a{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border:1.5px solid var(--ink);border-radius:14px;color:inherit;font-size:18px;font-weight:600;text-decoration:none}@media (hover:hover){#meer a:hover{background:var(--ink);color:#10172a}}
 
 #slot{position:relative;margin-top:clamp(44px,7vw,96px);min-height:min(86vh,56vw);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 #slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
@@ -81,19 +82,21 @@ h1{font-size:clamp(44px,6.4vw,92px);font-weight:300;letter-spacing:-.015em;line-
 </header>
 <ul id="kern"><li>Rondlopen op ware grootte</li><li>Materialen en kleuren kiezen</li><li>Meubels plaatsen</li><li>Zon en licht op elk uur</li><li>Ook met een VR-bril</li></ul>
 <ul id="galerij" aria-label="Foto's"><!--galerij:begin-->
-<li style="--k:7"><a href="foto/zonneterras.webp"><img src="foto/zonneterras-klein.webp" srcset="foto/zonneterras-klein.webp 960w, foto/zonneterras.webp 1920w" sizes="(max-width:760px) 100vw, 58vw" width="960" height="540" loading="lazy" decoding="async" alt="Tuinkantoor met houten gevel en een betonnen terras met tuinstoelen in de ochtendzon"><span>Tuinkantoor en zonneterras</span></a></li>
-<li style="--k:5"><a href="foto/tuinkantoor.webp"><img src="foto/tuinkantoor-klein.webp" srcset="foto/tuinkantoor-klein.webp 960w, foto/tuinkantoor.webp 1920w" sizes="(max-width:760px) 100vw, 42vw" width="960" height="540" loading="lazy" decoding="async" alt="Tuinkantoor &#x27;s avonds, met bureau, boekenkast, blauwe zetels en een kitchenette"><span>Werken in de tuin</span></a></li>
-<li style="--k:5"><a href="foto/cinema.webp"><img src="foto/cinema-klein.webp" srcset="foto/cinema-klein.webp 960w, foto/cinema.webp 1920w" sizes="(max-width:760px) 100vw, 42vw" width="960" height="540" loading="lazy" decoding="async" alt="Filmdoek in het tuinkantoor met een rode popcornkar en blauwe zetels"><span>Home cinema</span></a></li>
-<li style="--k:7"><a href="foto/eetplaats.webp"><img src="foto/eetplaats-klein.webp" srcset="foto/eetplaats-klein.webp 960w, foto/eetplaats.webp 1920w" sizes="(max-width:760px) 100vw, 58vw" width="960" height="540" loading="lazy" decoding="async" alt="Eettafel in eik voor een glazen hoek, met zicht op de tuin en het tuinkantoor"><span>Eetplaats</span></a></li>
-<li style="--k:12"><a href="foto/keuken.webp"><img src="foto/keuken-klein.webp" srcset="foto/keuken-klein.webp 960w, foto/keuken.webp 1920w" sizes="(max-width:760px) 100vw, 100vw" width="960" height="540" loading="lazy" decoding="async" alt="Kookeiland met een zwart marmeren blad met gouden aders en kasten in notelaar"><span>Keuken</span></a></li>
-<li style="--k:7"><a href="foto/leefruimte.webp"><img src="foto/leefruimte-klein.webp" srcset="foto/leefruimte-klein.webp 960w, foto/leefruimte.webp 1920w" sizes="(max-width:760px) 100vw, 58vw" width="960" height="540" loading="lazy" decoding="async" alt="Leefruimte met zandkleurige zetel, houten lattenwand en een oranje fauteuil, &#x27;s avonds"><span>Leefruimte</span></a></li>
-<li style="--k:5"><a href="foto/zitput.webp"><img src="foto/zitput-klein.webp" srcset="foto/zitput-klein.webp 960w, foto/zitput.webp 1920w" sizes="(max-width:760px) 100vw, 42vw" width="960" height="540" loading="lazy" decoding="async" alt="Ronde marmeren tafel met witte stoelen voor een verlichte boekenkast in notelaar"><span>Zitput met maatwerk</span></a></li>
-<li style="--k:5"><a href="foto/haard.webp"><img src="foto/haard-klein.webp" srcset="foto/haard-klein.webp 960w, foto/haard.webp 1920w" sizes="(max-width:760px) 100vw, 42vw" width="960" height="540" loading="lazy" decoding="async" alt="Open haard met brandhout, pluimen in een zwarte vaas en een boekenwand"><span>Open haard</span></a></li>
-<li style="--k:7"><a href="foto/licht.webp"><img src="foto/licht-klein.webp" srcset="foto/licht-klein.webp 960w, foto/licht.webp 1920w" sizes="(max-width:760px) 100vw, 58vw" width="960" height="540" loading="lazy" decoding="async" alt="Brandende theelichtjes in gekleurd glas, die kleuren op tafel werpen"><span>Licht en glas</span></a></li>
+<li style="--k:7"><a href="foto/25.webp"><img src="foto/25-klein.webp" srcset="foto/25-klein.webp 960w, foto/25.webp 2560w" sizes="(max-width:760px) 100vw, 58vw" width="960" height="540" loading="lazy" decoding="async" alt="Tuinkantoor met houten gevel en een betonnen terras met tuinstoelen in de ochtendzon"><span>Tuinkantoor en zonneterras</span></a></li>
+<li style="--k:5"><a href="foto/07.webp"><img src="foto/07-klein.webp" srcset="foto/07-klein.webp 960w, foto/07.webp 2560w" sizes="(max-width:760px) 100vw, 42vw" width="960" height="540" loading="lazy" decoding="async" alt="Tuinkantoor &#x27;s avonds, met bureau, boekenkast, blauwe zetels en een kitchenette"><span>Werken in de tuin</span></a></li>
+<li style="--k:5"><a href="foto/23.webp"><img src="foto/23-klein.webp" srcset="foto/23-klein.webp 960w, foto/23.webp 2560w" sizes="(max-width:760px) 100vw, 42vw" width="960" height="540" loading="lazy" decoding="async" alt="Filmdoek in het tuinkantoor met een rode popcornkar en blauwe zetels"><span>Home cinema</span></a></li>
+<li style="--k:7"><a href="foto/19.webp"><img src="foto/19-klein.webp" srcset="foto/19-klein.webp 960w, foto/19.webp 2560w" sizes="(max-width:760px) 100vw, 58vw" width="960" height="540" loading="lazy" decoding="async" alt="Eettafel in eik voor een glazen hoek, met zicht op de tuin en het tuinkantoor"><span>Eetplaats</span></a></li>
+<li style="--k:12"><a href="foto/18.webp"><img src="foto/18-klein.webp" srcset="foto/18-klein.webp 960w, foto/18.webp 2560w" sizes="(max-width:760px) 100vw, 100vw" width="960" height="540" loading="lazy" decoding="async" alt="Kookeiland met een zwart marmeren blad met gouden aders en kasten in notelaar"><span>Keuken</span></a></li>
+<li style="--k:7"><a href="foto/32.webp"><img src="foto/32-klein.webp" srcset="foto/32-klein.webp 960w, foto/32.webp 2560w" sizes="(max-width:760px) 100vw, 58vw" width="960" height="540" loading="lazy" decoding="async" alt="Leefruimte met zandkleurige zetel, houten lattenwand en een oranje fauteuil, &#x27;s avonds"><span>Leefruimte</span></a></li>
+<li style="--k:5"><a href="foto/04.webp"><img src="foto/04-klein.webp" srcset="foto/04-klein.webp 960w, foto/04.webp 2560w" sizes="(max-width:760px) 100vw, 42vw" width="960" height="540" loading="lazy" decoding="async" alt="Ronde marmeren tafel met witte stoelen voor een verlichte boekenkast in notelaar"><span>Zitput met maatwerk</span></a></li>
+<li style="--k:5"><a href="foto/22.webp"><img src="foto/22-klein.webp" srcset="foto/22-klein.webp 960w, foto/22.webp 2560w" sizes="(max-width:760px) 100vw, 42vw" width="960" height="540" loading="lazy" decoding="async" alt="Open haard met brandhout, pluimen in een zwarte vaas en een boekenwand"><span>Open haard</span></a></li>
+<li style="--k:7"><a href="foto/17.webp"><img src="foto/17-klein.webp" srcset="foto/17-klein.webp 960w, foto/17.webp 2560w" sizes="(max-width:760px) 100vw, 58vw" width="960" height="540" loading="lazy" decoding="async" alt="Brandende theelichtjes in gekleurd glas, die kleuren op tafel werpen"><span>Licht en glas</span></a></li>
 <!--galerij:end--></ul>
-<p id="bron">Alle foto's zijn berekend uit het 3D-model.</p>
+<div id="meer"><p>Alle foto's zijn berekend uit het 3D-model.</p><!--aantal:begin--><a href="fotos.html">Bekijk alle 47 foto's</a>
+<!--aantal:end--></div>
 <section id="slot" aria-label="Naar het model">
-<img src="foto/avond-klein.webp" srcset="foto/avond-klein.webp 960w, foto/avond.webp 1920w" sizes="100vw" width="960" height="540" loading="lazy" decoding="async" alt="De tuin bij avond, met lampen in het gras en de verlichte leefruimte">
+<!--slotfoto:begin--><img src="foto/26-klein.webp" srcset="foto/26-klein.webp 960w, foto/26.webp 2560w" sizes="100vw" width="960" height="540" loading="lazy" decoding="async" alt="De tuin bij avond, met lampen in het gras en de verlichte leefruimte">
+<!--slotfoto:end-->
 <a class="knop" href="model.html">Open het 3D-model<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
 </section>
 </main>

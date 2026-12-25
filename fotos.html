@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foto's · Project TS3</title>
+<meta name="claude:search" content="Galerij van Project TS3 met alle foto's die uit het 3D-model berekend zijn: woonkamer in verschillende stijlen, keuken, zitput, bureau, tuinkantoor en buiten. Per ruimte te filteren en foto per foto te doorbladeren.">
+<meta name="description" content="Alle foto's van Project TS3, berekend uit het 3D-model.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#080e1f">
+<!-- Bladerbare galerij met alle money shots (vraag van de eigenaar, 25 december 2026). De filters en de foto's worden geschreven door tools/galerij.py: wijzig ze daar. -->
+<style>
+:root{--nacht:#080e1f;--ink:#f4f1ea;--stil:#aab3c6;--amber:#f6bd74;--rand:max(clamp(14px,3vw,48px),env(safe-area-inset-left));--h:clamp(190px,21vw,360px);--g:clamp(6px,.7vw,12px);color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--nacht);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,p,ul{margin:0;padding:0}img{display:block}button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#kop{padding:clamp(20px,3.4vw,44px) var(--rand) 18px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 32px}
+#kop a{color:var(--stil);text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+#kop a.model{padding:0 20px;border-radius:12px;background:var(--amber);color:#21160a;font-weight:650}
+h1{font-size:clamp(38px,5vw,68px);font-weight:300;letter-spacing:-.015em;line-height:1.05}
+@media (hover:hover){#kop a:hover{color:#fff}#kop a.model:hover{background:#ffd198;color:#21160a}}
+#filter{position:sticky;top:0;z-index:2;display:flex;gap:8px;overflow-x:auto;padding:10px var(--rand);background:rgba(8,14,31,.92);scrollbar-width:none}
+#filter::-webkit-scrollbar{display:none}
+#filter button{flex:none;min-height:44px;padding:0 17px;border:1px solid #38435e;border-radius:22px;background:none;cursor:pointer}
+#filter button small{margin-left:7px;color:var(--stil);font-size:14px}
+#filter button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#10172a}#filter button[aria-pressed=true] small{color:#4a5368}
+/* rijen van gelijke hoogte: elke foto groeit naar haar verhouding, dus niets wordt noemenswaardig bijgesneden */
+#fotos{list-style:none;padding:8px var(--rand) 0;display:flex;flex-wrap:wrap;gap:var(--g)}
+#fotos li{flex:var(--r) 1 calc(var(--r)*var(--h));max-width:calc(var(--r)*var(--h)*1.9);aspect-ratio:var(--r);min-width:0}
+#fotos li[hidden]{display:none}
+#fotos::after{content:"";flex:1000 1 0}
+#fotos a{position:relative;display:block;height:100%;overflow:hidden;border-radius:5px;color:inherit;text-decoration:none;cursor:zoom-in;background:#121a30}
+#fotos img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+#fotos span{position:absolute;inset:auto 0 0;padding:34px 13px 10px;background:linear-gradient(to top,rgba(6,10,22,.8),rgba(6,10,22,0));font-size:15px;line-height:1.3}
+@media (hover:hover){#fotos a:hover img{transform:scale(1.025)}#fotos span{opacity:0;transition:opacity .2s}#fotos a:hover span,#fotos a:focus-visible span{opacity:1}}
+#bron{padding:26px var(--rand) calc(40px + env(safe-area-inset-bottom));color:var(--stil);font-size:15px}
+
+/* bladeren */
+#groot{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#04060d;color:var(--ink);overflow:hidden}
+#groot[open]{display:grid;grid-template-rows:minmax(0,1fr) auto auto}
+#beeld{position:relative;min-height:0;touch-action:pan-y pinch-zoom}
+#beeld img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#beeld img.voor{filter:blur(6px)}
+#tekst{padding:11px clamp(16px,3vw,40px) 9px;display:grid;grid-template-columns:1fr auto;gap:2px 24px;align-items:baseline}
+#tekst b{font-weight:600}#tekst p{grid-column:1;color:var(--stil);font-size:15px;line-height:1.4;max-width:82ch}#tel{color:var(--stil);font-variant-numeric:tabular-nums}
+#strook{display:flex;gap:6px;overflow-x:auto;padding:4px clamp(16px,3vw,40px) calc(12px + env(safe-area-inset-bottom));scrollbar-width:none}#strook::-webkit-scrollbar{display:none}
+#strook button{flex:none;height:58px;padding:0;border:0;border-radius:4px;overflow:hidden;background:#121a30;cursor:pointer;opacity:.5;transition:opacity .2s}#strook img{height:100%;width:auto}
+#strook button[aria-current]{opacity:1;box-shadow:0 0 0 2px var(--amber)}@media (hover:hover){#strook button:hover{opacity:1}}
+#groot .rond{position:absolute;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:rgba(20,28,48,.8);cursor:pointer;display:grid;place-items:center;z-index:1}
+#dicht{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+#vorige,#volgende{top:calc(50% - 26px)}#vorige{left:max(14px,env(safe-area-inset-left))}#volgende{right:max(14px,env(safe-area-inset-right))}
+@media (max-width:760px){:root{--h:150px}#fotos li{max-width:none}#vorige,#volgende{top:auto;bottom:10px}#strook button{height:48px}}
+@media (max-height:480px){#strook,#tekst p{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header id="kop"><div><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Project TS3</a><h1>Foto's</h1></div><a class="model" href="model.html">Open het 3D-model</a></header>
+<div id="filter" role="group" aria-label="Foto's per ruimte"><!--filter:begin-->
+<button type="button" data-f="" aria-pressed="true">Alles<small>47</small></button>
+<button type="button" data-f="woon" aria-pressed="false">Woonkamer<small>15</small></button>
+<button type="button" data-f="keuken" aria-pressed="false">Keuken en eetplaats<small>8</small></button>
+<button type="button" data-f="zitput" aria-pressed="false">Zitput<small>9</small></button>
+<button type="button" data-f="kamers" aria-pressed="false">Bureau en nachthal<small>2</small></button>
+<button type="button" data-f="tuinkantoor" aria-pressed="false">Tuinkantoor<small>6</small></button>
+<button type="button" data-f="buiten" aria-pressed="false">Buiten<small>7</small></button>
+<!--filter:end--></div>
+<main><ul id="fotos"><!--fotos:begin-->
+<li id="f15" data-f="buiten" style="--r:1.778"><a href="foto/15.webp"><img src="foto/15-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="De verlichte achtergevel bij valavond, met een luchtballon erboven."><span>Luchtballon boven het huis</span></a></li>
+<li id="f40" data-f="woon" style="--r:1.778"><a href="foto/40.webp"><img src="foto/40-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Olijfgroene Florence Knoll, Noguchi-tafel en Eames Lounge Chair voor een petrolkleurige wand."><span>Mid-century modern</span></a></li>
+<li id="f37" data-f="woon" style="--r:1.778"><a href="foto/37.webp"><img src="foto/37-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Gebogen zetel in smaragdgroen velours voor een wand met jungledessin, met tulpen op een rode travertijntafel."><span>Neo-deco</span></a></li>
+<li id="f34" data-f="woon" style="--r:1.778"><a href="foto/34.webp"><img src="foto/34-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Camaleonda in roest, marmeren Eros-tafel en de boog van de Flos Arco."><span>Italiaanse seventies</span></a></li>
+<li id="f36" data-f="woon" style="--r:1.778"><a href="foto/36.webp"><img src="foto/36-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Linnen, blauwe steen en kalkverf, met een papieren Akari-lamp."><span>Warm Belgisch minimalisme</span></a></li>
+<li id="f32" data-f="woon" style="--r:1.778"><a href="foto/32.webp"><img src="foto/32-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Zandkleurige zetel, eiken lamellenwand en klein, warm licht."><span>Scandinavisch, valavond</span></a></li>
+<li id="f31" data-f="woon" style="--r:1.778"><a href="foto/31.webp"><img src="foto/31-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="De Scandinavische woonkamer in daglicht, met zicht op de tuin."><span>Scandinavisch, overdag</span></a></li>
+<li id="f41" data-f="woon" style="--r:1.778"><a href="foto/41.webp"><img src="foto/41-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Eames Lounge Chair en AJ-lamp naast een lamellenwand in teak."><span>Eames naast de tv-wand</span></a></li>
+<li id="f38" data-f="woon" style="--r:1.778"><a href="foto/38.webp"><img src="foto/38-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Wortelnoot tegen bordeaux, met een gouden Atollo en een oudroze Pacha."><span>Neo-deco, tv-wand</span></a></li>
+<li id="f39" data-f="woon" style="--r:0.800"><a href="foto/39.webp"><img src="foto/39-klein.webp" width="640" height="800" loading="lazy" decoding="async" alt="Ronde stenen tafels en de groene zetel, met zicht op de eetplaats."><span>Over de Epic-tafels</span></a></li>
+<li id="f35" data-f="woon" style="--r:0.800"><a href="foto/35.webp"><img src="foto/35-klein.webp" width="640" height="800" loading="lazy" decoding="async" alt="De Pipistrello van Martinelli Luce op het tv-meubel, van dichtbij."><span>Pipistrello</span></a></li>
+<li id="f33" data-f="woon" style="--r:1.778"><a href="foto/33.webp"><img src="foto/33-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Fauteuil met leeslamp naast linnen gordijnen."><span>Leeshoek aan het raam</span></a></li>
+<li id="f09" data-f="woon" style="--r:1.778"><a href="foto/09.webp"><img src="foto/09-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="De leefruimte bij avond, gezien vanuit de zitput."><span>Leefruimte</span></a></li>
+<li id="f20" data-f="woon" style="--r:1.778"><a href="foto/20.webp"><img src="foto/20-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Bruine lederen zetel met plaid en kussens, en kijkboeken op de salontafel."><span>Leefruimte aangekleed</span></a></li>
+<li id="f30" data-f="woon" style="--r:1.778"><a href="foto/30.webp"><img src="foto/30-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="De leefruimte met gordijnen, een wollig tapijt en enkel laag, gedimd licht."><span>Zacht avondlicht</span></a></li>
+<li id="f29" data-f="woon" style="--r:1.778"><a href="foto/29.webp"><img src="foto/29-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="De leefruimte bij valavond met een kleurrijk tapijt van IKEA."><span>Leefruimte met ONSEVIG</span></a></li>
+<li id="f03" data-f="keuken" style="--r:1.778"><a href="foto/03.webp"><img src="foto/03-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Over de eettafel naar het kookeiland in zwart marmer met gouden aders."><span>Keuken</span></a></li>
+<li id="f18" data-f="keuken" style="--r:1.778"><a href="foto/18.webp"><img src="foto/18-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Tulpen, waterketel en granaatappels op het zwarte marmer van het eiland."><span>Keuken aangekleed</span></a></li>
+<li id="f45" data-f="keuken" style="--r:1.778"><a href="foto/45.webp"><img src="foto/45-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Eiken tafel met zes stoelen onder de hanglamp, met witte tulpen."><span>Eetplaats bij avond</span></a></li>
+<li id="f19" data-f="keuken" style="--r:1.778"><a href="foto/19.webp"><img src="foto/19-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="De eettafel tussen de planten, voor een glazen hoek met zicht op de tuin."><span>Eetplaats in de ochtend</span></a></li>
+<li id="f12" data-f="keuken" style="--r:1.778"><a href="foto/12.webp"><img src="foto/12-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Van het eiland naar de leefruimte."><span>Kookeiland</span></a></li>
+<li id="f05" data-f="keuken" style="--r:1.778"><a href="foto/05.webp"><img src="foto/05-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Verlichte flessen in de nis van de eetplaats."><span>Bar in de nis</span></a></li>
+<li id="f28" data-f="keuken" style="--r:1.778"><a href="foto/28.webp"><img src="foto/28-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Stoofpan van Le Creuset op de inductieplaat, met pepermolens."><span>Kookplaat van dichtbij</span></a></li>
+<li id="f17" data-f="keuken" style="--r:1.778"><a href="foto/17.webp"><img src="foto/17-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Brandende theelichtjes in gekleurd glas, die kleuren op het marmer werpen."><span>Licht en glas</span></a></li>
+<li id="f02" data-f="zitput" style="--r:1.778"><a href="foto/02.webp"><img src="foto/02-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Ronde marmeren tafel met witte stoelen voor een verlichte boekenkast in notelaar."><span>Zitput met ronde tafel</span></a></li>
+<li id="f04" data-f="zitput" style="--r:1.778"><a href="foto/04.webp"><img src="foto/04-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Maatwerk in notelaar met verlichte schappen en houten lamellen."><span>Boekenkast en lamellen</span></a></li>
+<li id="f06" data-f="zitput" style="--r:0.800"><a href="foto/06.webp"><img src="foto/06-klein.webp" width="640" height="800" loading="lazy" decoding="async" alt="De ronde hoekkast met verlichte nissen."><span>Hoekkast</span></a></li>
+<li id="f42" data-f="zitput" style="--r:1.778"><a href="foto/42.webp"><img src="foto/42-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Groene oorfauteuil onder de Flos Arco, naast het grote raam."><span>Flos Arco</span></a></li>
+<li id="f11" data-f="zitput" style="--r:1.778"><a href="foto/11.webp"><img src="foto/11-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Oorfauteuil naast het raam, met de ronde tafel op de voorgrond."><span>Leeshoek</span></a></li>
+<li id="f27" data-f="zitput" style="--r:1.778"><a href="foto/27.webp"><img src="foto/27-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Oorfauteuil met plaid en leeslamp voor de groene wand."><span>Leeshoek aangekleed</span></a></li>
+<li id="f21" data-f="zitput" style="--r:1.778"><a href="foto/21.webp"><img src="foto/21-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Schaakspel op de ronde tafel, met bloesemtakken vooraan."><span>Schaken in de zitput</span></a></li>
+<li id="f47" data-f="zitput" style="--r:1.778"><a href="foto/47.webp"><img src="foto/47-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Excel voor Eekhoorns, Mime op de Radio en Peuters: Deel 47, naast de open haard."><span>Boeken om nooit te lezen</span></a></li>
+<li id="f22" data-f="zitput" style="--r:1.778"><a href="foto/22.webp"><img src="foto/22-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Open haard met brandhout, pluimen in een zwarte vaas en een boekenwand."><span>Open haard</span></a></li>
+<li id="f43" data-f="kamers" style="--r:1.778"><a href="foto/43.webp"><img src="foto/43-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Bureau aan het raam, met de Tolomeo en licht onder de wandplank."><span>Bureau</span></a></li>
+<li id="f44" data-f="kamers" style="--r:0.800"><a href="foto/44.webp"><img src="foto/44-klein.webp" width="640" height="800" loading="lazy" decoding="async" alt="De PH 5 van Louis Poulsen voor een terracotta wand met kaders."><span>PH 5 in de nachthal</span></a></li>
+<li id="f07" data-f="tuinkantoor" style="--r:1.778"><a href="foto/07.webp"><img src="foto/07-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Bureau, boekenkast, blauwe zetels en een kitchenette."><span>Tuinkantoor bij avond</span></a></li>
+<li id="f08" data-f="tuinkantoor" style="--r:1.778"><a href="foto/08.webp"><img src="foto/08-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Het doek in het tuinkantoor, met een beeld uit Big Buck Bunny."><span>Filmavond</span></a></li>
+<li id="f23" data-f="tuinkantoor" style="--r:1.778"><a href="foto/23.webp"><img src="foto/23-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Rode popcornkar naast het filmdoek."><span>Popcorn bij de film</span></a></li>
+<li id="f24" data-f="tuinkantoor" style="--r:1.778"><a href="foto/24.webp"><img src="foto/24-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Maquette van huis en tuinkantoor, met een Leica ernaast."><span>Maquette op het bureau</span></a></li>
+<li id="f13" data-f="tuinkantoor" style="--r:1.778"><a href="foto/13.webp"><img src="foto/13-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="De houten gevel met parasol en tuintafel op het terras."><span>Tuinkantoor in de ochtendzon</span></a></li>
+<li id="f25" data-f="tuinkantoor" style="--r:1.778"><a href="foto/25.webp"><img src="foto/25-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Tuinstoelen en een fiets op het betonnen terras in de ochtendzon."><span>Zonneterras</span></a></li>
+<li id="f01" data-f="buiten" style="--r:1.778"><a href="foto/01.webp"><img src="foto/01-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="De glazen achtergevel, verlicht, recht van voren."><span>Achtergevel in het blauwe uur</span></a></li>
+<li id="f10" data-f="buiten" style="--r:1.778"><a href="foto/10.webp"><img src="foto/10-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Dezelfde gevel vanaf de oostkant van de tuin."><span>Achtergevel schuin</span></a></li>
+<li id="f26" data-f="buiten" style="--r:1.778"><a href="foto/26.webp"><img src="foto/26-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Lampen in het gras en zicht op de verlichte leefruimte."><span>Tuin bij avond</span></a></li>
+<li id="f46" data-f="buiten" style="--r:1.778"><a href="foto/46.webp"><img src="foto/46-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="Witte baksteen, trappen in blauwe steen en de oprit in de namiddagzon."><span>Voorgevel</span></a></li>
+<li id="f14" data-f="buiten" style="--r:1.778"><a href="foto/14.webp"><img src="foto/14-klein.webp" width="960" height="540" loading="lazy" decoding="async" alt="De voorgevel met verlichte ramen."><span>Voorgevel bij valavond</span></a></li>
+<li id="f16" data-f="buiten" style="--r:0.562"><a href="foto/16.webp"><img src="foto/16-klein.webp" width="640" height="1138" loading="lazy" decoding="async" alt="De luchtballon boven de verlichte achtergevel, in staand formaat."><span>Luchtballon, staand</span></a></li>
+<!--fotos:end--></ul></main>
+<p id="bron">Alle foto's zijn berekend uit het 3D-model. In Filmavond: Big Buck Bunny, © 2008 Blender Foundation, www.bigbuckbunny.org, CC BY 3.0.</p>
+<dialog id="groot" aria-label="Foto in het groot">
+<div id="beeld"><img alt=""><button class="rond" id="vorige" aria-label="Vorige foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="rond" id="volgende" aria-label="Volgende foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div id="tekst" aria-live="polite"><b></b><span id="tel"></span><p></p></div>
+<div id="strook"></div>
+<button class="rond" id="dicht" aria-label="Sluiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
+<script>
+{
+const $=s=>document.querySelector(s),A=[...document.querySelectorAll('#fotos li')],F=[...document.querySelectorAll('#filter button')],G=$('#groot'),im=$('#beeld img'),S=$('#strook');let L=A,i=0,x0=null,beurt=0;
+const nr=l=>l.id.slice(1),haal=n=>{const l=L[(n+L.length)%L.length];if(l){new Image().src=l.querySelector('a').href;}};
+/* eerst het kleine beeld, wazig, tot het grote binnen is; daarna de foto ervoor en erna al ophalen */
+const toon=(n,stil)=>{i=(n+L.length)%L.length;const l=L[i],a=l.querySelector('a'),k=l.querySelector('img'),b=++beurt,g=new Image();im.alt=k.alt;im.src=k.src;im.className='voor';g.src=a.href;(g.decode?g.decode():new Promise(r=>g.onload=r)).catch(()=>{}).then(()=>{if(b!==beurt)return;im.src=a.href;im.className='';haal(i+1);haal(i-1);});
+$('#tekst b').textContent=a.textContent;$('#tekst p').textContent=k.alt;$('#tel').textContent=(i+1)+' / '+L.length;[...S.children].forEach((q,j)=>{if(j===i)q.setAttribute('aria-current','true');else q.removeAttribute('aria-current');});const q=S.children[i];if(q)S.scrollTo({left:q.offsetLeft-S.clientWidth/2+q.offsetWidth/2,behavior:stil?'auto':'smooth'});history.replaceState(null,'','#'+nr(l));};
+const open=n=>{S.textContent='';L.forEach((l,j)=>{const b=document.createElement('button'),k=new Image(),o=l.querySelector('img');b.type='button';b.setAttribute('aria-label',l.textContent.trim());k.alt='';k.loading='lazy';k.width=o.width;k.height=o.height;k.src=o.getAttribute('src');b.append(k);b.onclick=()=>toon(j);S.append(b);});document.documentElement.style.overflow='hidden';if(!G.open)G.showModal();toon(n,true);};
+A.forEach(l=>l.querySelector('a').addEventListener('click',e=>{if(!G.showModal||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();open(L.indexOf(l));}));
+const kies=k=>{F.forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===k));A.forEach(l=>l.hidden=!!k&&l.dataset.f!==k);L=A.filter(l=>!l.hidden);};
+F.forEach(b=>b.onclick=()=>{kies(b.dataset.f);b.scrollIntoView({inline:'center',block:'nearest'});const y=$('#fotos').getBoundingClientRect().top+scrollY-$('#filter').offsetHeight;if(scrollY>y)scrollTo(0,y);});
+$('#vorige').onclick=()=>toon(i-1);$('#volgende').onclick=()=>toon(i+1);$('#dicht').onclick=()=>G.close();
+G.addEventListener('close',()=>{beurt++;document.documentElement.style.overflow='';im.removeAttribute('src');history.replaceState(null,'',location.pathname+location.search);const a=L[i].querySelector('a');a.focus({preventScroll:true});a.scrollIntoView({block:'nearest'});});
+G.addEventListener('keydown',e=>{const n={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:L.length-1}[e.key];if(n!==undefined){e.preventDefault();toon(n);}});
+/* vegen met een vinger; niet als er twee op het scherm staan (inzoomen) */
+const B=$('#beeld');B.addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null;},{passive:true});
+B.addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>50&&(!window.visualViewport||visualViewport.scale<1.05))toon(i+(d<0?1:-1));});
+kies('');const s=()=>{const n=A.findIndex(l=>'#'+nr(l)===location.hash);if(n>=0&&G.showModal){kies('');open(n);}};s();addEventListener('hashchange',s);
+}
+</script>
+</body>
+</html>
